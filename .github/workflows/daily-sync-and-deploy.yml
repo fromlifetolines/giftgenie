@@ -1,13 +1,22 @@
-name: Daily Auto-Feed, SEO Build & Deploy CHABIAO
+name: Sync Affiliates.One Catalog & Deploy CHABIAO
 
 on:
   schedule:
-    # 每日台灣時間 06:00 (UTC 22:00) 自動同步與重建 SEO 落地頁
+    # 每日台灣時間 06:00 (UTC 22:00) 執行完整限流同步 (SYNC_MODE=full)
     - cron: '0 22 * * *'
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '同步模式（fast: 2 次請求快速上線；full: 5 品牌 + 21 通路 + 批次深連結）'
+        required: true
+        default: 'fast'
+        type: choice
+        options:
+          - fast
+          - full
 
 permissions:
   contents: read
@@ -30,21 +39,32 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Sync auto feed (Affiliates.One API or safe empty fallback)
+      - name: Determine SYNC_MODE
+        id: sync_mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=fast" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sync Affiliates.One catalog (rate-limited)
         env:
+          SYNC_MODE: ${{ steps.sync_mode.outputs.mode }}
           AFFILIATES_ONE_API_KEY: ${{ secrets.AFFILIATES_ONE_API_KEY }}
-          AFFILIATES_ONE_FEED_URL: ${{ vars.AFFILIATES_ONE_FEED_URL }}
           GA4_MEASUREMENT_ID: ${{ vars.GA4_MEASUREMENT_ID }}
-        run: node scripts/sync-auto-feed.mjs
+        run: node scripts/sync-catalog.mjs
 
-      - name: Build Programmatic SEO pages & run compliance verification
-        run: node scripts/build-seo-and-verify.mjs
+      - name: Clean thin SEO & run compliance verification
+        run: node scripts/verify-and-build.mjs
 
-      - name: Assemble clean static Pages artifact
+      - name: Assemble static Pages artifact
         run: |
           mkdir -p _site
           cp index.html sitemap.xml robots.txt _site/
-          cp -r css js data config topics _site/
+          cp -r css js data config _site/
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

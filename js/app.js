@@ -1,9 +1,11 @@
 /**
- * js/app.js
- * CHABIAO v3.1 — 極簡高轉換跨平台比價導購引擎
- *   1. Hero 大搜尋框 + 6 大一鍵快搜膠囊
- *   2. 兩層即時比價結果（旅遊類 vs 實體／日用類自動分流 + 拼錯容錯）
- *   3. 每日自動更新真實優惠牆（data/feed.json 為空時優雅隱藏）
+ * js/app.js (CHABIAO v3.2)
+ * 真實商品搜尋 ＋ 零貼字深連結直達：
+ *   - 首頁預設顯示 data/catalog.json 真實商品牆 + 通路篩選
+ *   - 三層智慧搜尋：
+ *       1. 站內真實商品命中 + 同 SKU 跨通路比價
+ *       2. 熱門關鍵字免貼字直達（data/deeplinks.json）
+ *       3. 冷門詞誠實備援通路入口（data/offers.json）
  */
 
 import {
@@ -12,60 +14,32 @@ import {
   trackOutboundClick,
 } from './analytics.js';
 
-const QUICK_CHIPS = [
-  { label: 'PS5 / Switch', query: 'Switch 2' },
-  { label: '除濕機家電', query: '除濕機家電' },
-  { label: '日用補貨', query: '日用補貨' },
-  { label: '日本旅遊票券', query: '日本旅遊票券' },
-  { label: '海外 eSIM 網卡', query: '海外 eSIM 網卡' },
-  { label: '飯店訂房', query: '飯店訂房' },
-];
-
-const TRAVEL_KEYWORDS = [
-  'kkday',
-  'klook',
-  '日本',
-  '東京',
-  '大阪',
-  '京都',
-  '沖繩',
-  '北海道',
-  '韓國',
-  '首爾',
-  '釜山',
-  '迪士尼',
-  '環球',
-  'esim',
-  '網卡',
-  '機票',
-  '飯店',
-  '住宿',
-  '訂房',
-  '旅遊',
-  '票券',
-  '周遊卡',
+const STORE_FILTERS = [
+  { label: '全部', offerId: null },
+  { label: '蝦皮商城', offerId: 3205 },
+  { label: 'KKday 旅遊', offerId: 1809 },
+  { label: '樂天市場', offerId: 2170 },
+  { label: 'Pinkoi', offerId: 3506 },
+  { label: 'JOYTEL 網卡', offerId: 5884 },
 ];
 
 const FUZZY_DICTIONARY = [
-  { typoTarget: 'switch', display: 'Nintendo Switch 2' },
-  { typoTarget: 'ps5', display: 'PlayStation 5 (PS5)' },
-  { typoTarget: 'dyson', display: 'Dyson 吸塵器／家電' },
-  { typoTarget: 'esim', display: '海外 eSIM 網卡' },
-  { typoTarget: 'kkday', display: 'KKday 旅遊票券' },
-  { typoTarget: 'klook', display: 'Klook 旅遊票券' },
-  { typoTarget: 'coupang', display: '酷澎火箭速配' },
+  { typoTarget: 'switch', display: 'Switch' },
+  { typoTarget: 'ps5', display: 'PS5' },
+  { typoTarget: 'dyson', display: 'Dyson' },
+  { typoTarget: 'esim', display: 'eSIM' },
+  { typoTarget: 'kkday', display: 'KKday' },
 ];
 
-const COUPANG_FIXED_COPY = '即時價格與 24H 火箭速配優惠以酷澎商品頁為準';
-
-const basePrefix = document.body?.dataset?.basePrefix || '.';
+const COUPANG_FIXED_NOTE = '即時價格與優惠條件以酷澎商品頁為準';
 
 const state = {
-  routes: {},
-  feed: [],
-  topics: [],
-  meta: {},
-  query: document.body?.dataset?.initialQuery || '',
+  catalog: [],
+  offers: [],
+  deeplinks: [],
+  syncStatus: {},
+  activeOfferId: null,
+  query: '',
 };
 
 const els = {
@@ -74,17 +48,20 @@ const els = {
   searchForm: document.getElementById('search-form'),
   searchInput: document.getElementById('search-input'),
   searchClear: document.getElementById('search-clear'),
-  quickChips: document.getElementById('quick-chips'),
-  compareMeta: document.getElementById('compare-meta'),
+  storeChips: document.getElementById('store-chips'),
+  searchResultsSection: document.getElementById('search-results-section'),
+  searchResultsMeta: document.getElementById('search-results-meta'),
   fuzzyBanner: document.getElementById('fuzzy-banner'),
   fuzzyBannerText: document.getElementById('fuzzy-banner-text'),
-  matchedFeedGrid: document.getElementById('matched-feed-grid'),
-  routeGrid: document.getElementById('route-grid'),
-  copyToast: document.getElementById('copy-toast'),
-  autoFeedSection: document.getElementById('auto-feed-section'),
-  autoFeedMeta: document.getElementById('feed-meta'),
-  autoFeedGrid: document.getElementById('auto-feed-grid'),
-  seoTopicLinks: document.getElementById('seo-topic-links'),
+  skuCompareMount: document.getElementById('sku-compare-mount'),
+  searchCatalogGrid: document.getElementById('search-catalog-grid'),
+  deeplinkTier: document.getElementById('deeplink-tier'),
+  deeplinkGrid: document.getElementById('deeplink-grid'),
+  fallbackTier: document.getElementById('fallback-tier'),
+  fallbackGrid: document.getElementById('fallback-grid'),
+  catalogSection: document.getElementById('catalog-section'),
+  catalogMeta: document.getElementById('catalog-meta'),
+  catalogGrid: document.getElementById('catalog-grid'),
 };
 
 function escapeHtml(str) {
@@ -99,6 +76,21 @@ function escapeHtml(str) {
 function safeHttpsUrl(url) {
   const s = String(url || '').trim();
   return /^https:\/\//i.test(s) ? s : '';
+}
+
+function formatSyncTime(iso) {
+  if (!iso) return '尚未同步';
+  try {
+    return new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return String(iso).slice(0, 16);
+  }
 }
 
 function damerauLevenshtein(a, b) {
@@ -134,14 +126,13 @@ function damerauLevenshtein(a, b) {
   return d[m][n];
 }
 
-function resolveFuzzySuggestion(rawQuery) {
+function resolveFuzzyQuery(rawQuery) {
   const q = String(rawQuery || '').trim().toLowerCase();
   if (q.length < 3) return null;
-
   for (const part of q.split(/\s+/)) {
     if (part.length < 3) continue;
     for (const entry of FUZZY_DICTIONARY) {
-      if (part === entry.typoTarget) return null; // exact token, no typo banner
+      if (part === entry.typoTarget) return null;
       const dist = damerauLevenshtein(part, entry.typoTarget);
       if (dist > 0 && dist <= 2) {
         return entry;
@@ -149,42 +140,6 @@ function resolveFuzzySuggestion(rawQuery) {
     }
   }
   return null;
-}
-
-function isTravelQuery(rawQuery) {
-  const q = String(rawQuery || '').toLowerCase();
-  return TRAVEL_KEYWORDS.some((kw) => q.includes(kw));
-}
-
-function buildDeepLink(baseUrl, keyword) {
-  const cleanBase = safeHttpsUrl(baseUrl);
-  if (!cleanBase) return '';
-  if (!keyword) return cleanBase;
-  const sep = cleanBase.includes('?') ? '&' : '?';
-  return `${cleanBase}${sep}q=${encodeURIComponent(keyword)}`;
-}
-
-async function copyKeywordQuietly(keyword) {
-  if (!keyword) return false;
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(keyword);
-      return true;
-    }
-  } catch {
-    return false;
-  }
-  return false;
-}
-
-function showCopyToast(message) {
-  if (!els.copyToast) return;
-  els.copyToast.textContent = message;
-  els.copyToast.hidden = false;
-  clearTimeout(showCopyToast._timer);
-  showCopyToast._timer = setTimeout(() => {
-    els.copyToast.hidden = true;
-  }, 2400);
 }
 
 function renderPassArrow() {
@@ -197,132 +152,6 @@ function renderPassArrow() {
         <path d="M5 12h14" /><path d="M13 6l6 6-6 6" />
       </svg>
     </span>
-  `;
-}
-
-function buildRouteCards(keyword, travelMode) {
-  const kwLabel = keyword ? `「${keyword}」` : '熱門商品';
-
-  if (travelMode) {
-    const isEsim = /esim|網卡/i.test(keyword);
-    const isHotel = /飯店|住宿|訂房/i.test(keyword);
-    return [
-      {
-        platform: 'KKday',
-        tag: '旅遊票券 / 體驗',
-        title: `前往 KKday 查${kwLabel}`,
-        desc: '日本環球影城、東京迪士尼、機場快線與在地行程即時票價與庫存。',
-        url: buildDeepLink(state.routes.affiliates_one_kkday_base, keyword),
-        primary: true,
-      },
-      {
-        platform: 'Klook',
-        tag: '旅遊票券 / 交通',
-        title: `前往 Klook 查${kwLabel}`,
-        desc: '跨平台對比 Klook 同檔期門票、交通周遊券與限時優惠方案。',
-        url: buildDeepLink(state.routes.affiliates_one_klook_base, keyword),
-        primary: false,
-      },
-      {
-        platform: isEsim ? '海外 eSIM 網卡' : isHotel ? '訂房比價' : '訂房 / 網卡',
-        tag: 'Affiliates.One 合作通路',
-        title: isEsim
-          ? `查看${kwLabel}原生線路方案`
-          : `查看${kwLabel}合作訂房／網卡`,
-        desc: '經 Affiliates.One 合法追蹤入口直達，自動複製關鍵字方便快速搜尋。',
-        url: buildDeepLink(
-          isEsim
-            ? state.routes.affiliates_one_esim_base
-            : state.routes.affiliates_one_hotel_base ||
-                state.routes.affiliates_one_esim_base,
-          keyword
-        ),
-        primary: false,
-      },
-    ];
-  }
-
-  return [
-    {
-      platform: '蝦皮購物',
-      tag: '電商現貨比價',
-      title: `前往蝦皮比價${kwLabel}`,
-      desc: '點擊後將自動複製搜尋關鍵字並開啟蝦皮官方推廣入口，快速比對賣家評價與現貨。',
-      url: safeHttpsUrl(state.routes.shopee_affiliate_url),
-      primary: true,
-    },
-    {
-      platform: '酷澎火箭速配',
-      tag: '跨境／24H 速配',
-      title: `前往酷澎查${kwLabel}`,
-      desc: COUPANG_FIXED_COPY,
-      url: safeHttpsUrl(state.routes.coupang_affiliate_url),
-      primary: false,
-    },
-    {
-      platform: 'Affiliates.One 合作電商',
-      tag: '品牌官方／旅遊延伸',
-      title: `查看合作電商${kwLabel}`,
-      desc: '透過 Affiliates.One 合法合作入口直達，點擊同步複製關鍵字方便比價。',
-      url: buildDeepLink(
-        state.routes.affiliates_one_kkday_base ||
-          state.routes.affiliates_one_hotel_base,
-        keyword
-      ),
-      primary: false,
-    },
-  ];
-}
-
-function renderFeedCard(item) {
-  const safeImg = safeHttpsUrl(item.image_url);
-  const safeUrl = safeHttpsUrl(item.affiliate_url);
-  const isCoupang = /酷澎|coupang/i.test(String(item.platform || ''));
-  const note = isCoupang ? COUPANG_FIXED_COPY : item.price_note || '以賣場即時頁面為準';
-
-  return `
-    <article class="product-card">
-      <div class="product-card__media">
-        <div class="product-card__img-wrap">
-          <img
-            class="product-card__img"
-            src="${escapeHtml(safeImg)}"
-            alt="${escapeHtml(item.title)}"
-            width="600"
-            height="600"
-            loading="lazy"
-          />
-        </div>
-      </div>
-      <div class="product-card__body">
-        <span class="product-card__kicker">${escapeHtml(
-          item.platform || item.brand || '合作電商'
-        )}</span>
-        <h3 class="product-card__name">${escapeHtml(item.title)}</h3>
-        <p class="product-card__note">${escapeHtml(note)}</p>
-        ${
-          safeUrl
-            ? `
-              <a
-                class="route-card__cta roll-btn magnetic-cta"
-                href="${escapeHtml(safeUrl)}"
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                data-feed-click="${escapeHtml(item.id)}"
-                data-platform="${escapeHtml(item.platform || '')}"
-                data-title="${escapeHtml(item.title)}"
-              >
-                <span class="roll-text">
-                  <span class="roll-text__layer roll-text__layer--base">前往賣場查看</span>
-                  <span class="roll-text__layer roll-text__layer--clone" aria-hidden="true">前往賣場查看</span>
-                </span>
-                ${renderPassArrow()}
-              </a>
-            `
-            : `<span class="route-card__pending">通路直連待開通</span>`
-        }
-      </div>
-    </article>
   `;
 }
 
@@ -349,35 +178,206 @@ function bindMagneticMotion(root = document) {
   });
 }
 
-function renderQuickChips() {
-  els.quickChips.innerHTML = QUICK_CHIPS.map(
-    (c) => `
-      <button
-        type="button"
-        class="chip ${state.query === c.query ? 'is-active' : ''}"
-        data-quick-query="${escapeHtml(c.query)}"
-      >
-        ${escapeHtml(c.label)}
-      </button>
-    `
-  ).join('');
+function renderProductCard(item, syncLabel) {
+  const imgUrl = safeHttpsUrl(item.image_url);
+  const trackUrl = safeHttpsUrl(item.tracking_url);
+  const isCoupang = Number(item.offer_id) === 6434;
+  const hasPrice = !isCoupang && typeof item.price_twd === 'number' && item.price_twd > 0;
+  const priceText = isCoupang
+    ? COUPANG_FIXED_NOTE
+    : hasPrice
+      ? `NT$ ${item.price_twd.toLocaleString('zh-TW')}`
+      : '以賣場即時頁面為準';
 
-  els.quickChips.querySelectorAll('.chip').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const q = btn.getAttribute('data-quick-query') || '';
-      state.query = q;
-      els.searchInput.value = q;
-      renderQuickChips();
-      renderComparison({ recordAnalytics: true });
+  return `
+    <article class="product-card ${imgUrl ? '' : 'product-card--text-only'}">
+      ${
+        imgUrl
+          ? `
+            <div class="product-card__media">
+              <div class="product-card__img-wrap">
+                <img
+                  class="product-card__img"
+                  src="${escapeHtml(imgUrl)}"
+                  alt="${escapeHtml(item.title)}"
+                  width="600"
+                  height="600"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+          `
+          : ''
+      }
+      <div class="product-card__body">
+        <div class="product-card__top">
+          <span class="product-card__store">${escapeHtml(item.store_name || '合作通路')}</span>
+          ${item.is_promotion ? `<span class="product-card__promo">促銷中</span>` : ''}
+        </div>
+        <h3 class="product-card__name">${escapeHtml(item.title)}</h3>
+        <div class="product-card__price tabular-nums">${escapeHtml(priceText)}</div>
+        <p class="product-card__note tabular-nums">同步於 ${escapeHtml(syncLabel)}，實際價格以賣場為準</p>
+        ${
+          trackUrl
+            ? `
+              <a
+                class="cta-pill roll-btn magnetic-cta"
+                href="${escapeHtml(trackUrl)}"
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                data-outbound-platform="${escapeHtml(item.store_name)}"
+                data-outbound-id="${escapeHtml(item.id)}"
+              >
+                <span class="roll-text">
+                  <span class="roll-text__layer roll-text__layer--base">前往賣場查看</span>
+                  <span class="roll-text__layer roll-text__layer--clone" aria-hidden="true">前往賣場查看</span>
+                </span>
+                ${renderPassArrow()}
+              </a>
+            `
+            : ''
+        }
+      </div>
+    </article>
+  `;
+}
+
+function attachOutboundListeners(container) {
+  container.querySelectorAll('[data-outbound-platform]').forEach((el) => {
+    el.addEventListener('click', () => {
+      trackOutboundClick({
+        platform: el.getAttribute('data-outbound-platform') || '',
+        keyword: state.query || '',
+        itemId: el.getAttribute('data-outbound-id') || '',
+      });
     });
   });
 }
 
-function renderComparison({ recordAnalytics = false } = {}) {
-  const rawQuery = String(state.query || '').trim();
-  els.searchClear.hidden = rawQuery.length === 0;
+function renderStoreChips() {
+  els.storeChips.innerHTML = STORE_FILTERS.map(
+    (s) => `
+      <button
+        type="button"
+        role="tab"
+        aria-selected="${state.activeOfferId === s.offerId ? 'true' : 'false'}"
+        class="chip ${state.activeOfferId === s.offerId ? 'is-active' : ''}"
+        data-offer-id="${s.offerId === null ? '' : String(s.offerId)}"
+      >
+        ${escapeHtml(s.label)}
+      </button>
+    `
+  ).join('');
 
-  const fuzzy = resolveFuzzySuggestion(rawQuery);
+  els.storeChips.querySelectorAll('.chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const raw = btn.getAttribute('data-offer-id');
+      state.activeOfferId = raw ? Number(raw) : null;
+      renderStoreChips();
+      renderView();
+    });
+  });
+}
+
+function renderCatalogWall(syncLabel) {
+  const pool =
+    state.activeOfferId === null
+      ? state.catalog
+      : state.catalog.filter((item) => Number(item.offer_id) === state.activeOfferId);
+
+  els.catalogMeta.textContent = `共 ${pool.length} 筆真實商品`;
+
+  if (pool.length === 0) {
+    els.catalogGrid.innerHTML = `
+      <div class="empty-state">
+        <h3 class="empty-state__title">等待每日真實商品同步</h3>
+        <p class="empty-state__desc">
+          目前尚無此通路商品快取，請於 GitHub Actions 觸發同步或稍後再試。
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const displayList = pool.slice(0, 60);
+  els.catalogGrid.innerHTML = displayList
+    .map((item) => renderProductCard(item, syncLabel))
+    .join('');
+  attachOutboundListeners(els.catalogGrid);
+  bindMagneticMotion(els.catalogGrid);
+}
+
+function renderCrossStoreSkuGroups(matchedProducts) {
+  const groups = new Map();
+  for (const p of matchedProducts) {
+    if (!p.sku || !p.has_cross_store_match) continue;
+    if (!groups.has(p.sku)) groups.set(p.sku, []);
+    groups.get(p.sku).push(p);
+  }
+
+  const validGroups = Array.from(groups.entries()).filter(([, list]) => {
+    const storeIds = new Set(list.map((i) => i.offer_id));
+    return storeIds.size >= 2;
+  });
+
+  if (validGroups.length === 0) {
+    els.skuCompareMount.innerHTML = '';
+    return;
+  }
+
+  els.skuCompareMount.innerHTML = validGroups
+    .slice(0, 3)
+    .map(([sku, list]) => {
+      const sorted = [...list].sort(
+        (a, b) => (a.price_twd ?? Infinity) - (b.price_twd ?? Infinity)
+      );
+      return `
+        <div class="sku-group">
+          <div class="sku-group__head">
+            <h3 class="tier-block__title" style="margin:0;">同款跨通路比價：${escapeHtml(
+              sorted[0].title
+            )}</h3>
+            <span class="sku-group__badge tabular-nums">SKU: ${escapeHtml(sku)}</span>
+          </div>
+          <div class="sku-group__rows">
+            ${sorted
+              .map((item) => {
+                const trackUrl = safeHttpsUrl(item.tracking_url);
+                const priceText =
+                  typeof item.price_twd === 'number' && item.price_twd > 0
+                    ? `NT$ ${item.price_twd.toLocaleString('zh-TW')}`
+                    : '以賣場為準';
+                return `
+                  <div class="sku-row">
+                    <div class="sku-row__info">
+                      <span class="sku-row__store">${escapeHtml(item.store_name)}</span>
+                      <span class="sku-row__price tabular-nums">${escapeHtml(priceText)}</span>
+                    </div>
+                    ${
+                      trackUrl
+                        ? `<a class="cta-pill cta-pill--dark" href="${escapeHtml(
+                            trackUrl
+                          )}" target="_blank" rel="noopener noreferrer sponsored" data-outbound-platform="${escapeHtml(
+                            item.store_name
+                          )}" data-outbound-id="${escapeHtml(item.id)}">前往比價 →</a>`
+                        : ''
+                    }
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  attachOutboundListeners(els.skuCompareMount);
+}
+
+function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
+  const rawQuery = String(state.query || '').trim();
+  const fuzzy = resolveFuzzyQuery(rawQuery);
   const effectiveQuery = fuzzy ? fuzzy.typoTarget : rawQuery;
 
   if (fuzzy) {
@@ -387,140 +387,156 @@ function renderComparison({ recordAnalytics = false } = {}) {
     els.fuzzyBanner.hidden = true;
   }
 
-  const travelMode = isTravelQuery(effectiveQuery);
-  els.compareMeta.textContent = rawQuery
-    ? `${travelMode ? '旅遊／網卡通路分流' : '實體商品／日用通路分流'}・關鍵字：${rawQuery}`
-    : '請輸入任意商品或點選上方快搜膠囊';
+  const qLower = effectiveQuery.toLowerCase();
+  const parts = qLower.split(/\s+/).filter(Boolean);
 
-  // A. Auto-feed matches from data/feed.json
-  const matchedFeed =
-    effectiveQuery && state.feed.length > 0
-      ? state.feed.filter((item) => {
-          const hay = [
-            item.title,
-            item.brand,
-            item.category,
-            item.platform,
-            ...(Array.isArray(item.keywords) ? item.keywords : []),
-          ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
-          return effectiveQuery
-            .toLowerCase()
-            .split(/\s+/)
-            .every((p) => hay.includes(p));
-        })
-      : [];
-
-  if (matchedFeed.length > 0) {
-    els.matchedFeedGrid.hidden = false;
-    els.matchedFeedGrid.innerHTML = matchedFeed.map(renderFeedCard).join('');
-  } else {
-    els.matchedFeedGrid.hidden = true;
-    els.matchedFeedGrid.innerHTML = '';
-  }
-
-  // B. Multi-platform direct comparison cards (Zero Dead-End)
-  const routeCards = buildRouteCards(rawQuery || effectiveQuery, travelMode);
-  els.routeGrid.innerHTML = routeCards
-    .map((card) => {
-      const hasUrl = Boolean(card.url);
-      return `
-        <article class="route-card">
-          <div class="route-card__top">
-            <span class="route-card__tag">${escapeHtml(card.tag)}</span>
-            <span class="route-card__status">${
-              hasUrl ? '官方推廣直達' : '待開通'
-            }</span>
-          </div>
-          <h3 class="route-card__title">${escapeHtml(card.title)}</h3>
-          <p class="route-card__desc">${escapeHtml(card.desc)}</p>
-          ${
-            hasUrl
-              ? `
-                <a
-                  class="route-card__cta roll-btn ${
-                    card.primary ? 'magnetic-cta' : 'route-card__cta--secondary'
-                  }"
-                  href="${escapeHtml(card.url)}"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  data-route-platform="${escapeHtml(card.platform)}"
-                  data-route-keyword="${escapeHtml(rawQuery || card.platform)}"
-                >
-                  <span class="roll-text">
-                    <span class="roll-text__layer roll-text__layer--base">一鍵直達比價</span>
-                    <span class="roll-text__layer roll-text__layer--clone" aria-hidden="true">一鍵直達比價</span>
-                  </span>
-                  ${renderPassArrow()}
-                </a>
-              `
-              : `<span class="route-card__pending" aria-disabled="true">待開通（請於設定檔填入連結）</span>`
-          }
-        </article>
-      `;
-    })
-    .join('');
-
-  els.routeGrid.querySelectorAll('[data-route-platform]').forEach((link) => {
-    link.addEventListener('click', async () => {
-      const platform = link.getAttribute('data-route-platform') || '';
-      const kw = link.getAttribute('data-route-keyword') || '';
-      if (kw) {
-        const copied = await copyKeywordQuietly(kw);
-        if (copied) {
-          showCopyToast(`已同步複製「${kw}」，前往 ${platform} 貼上即可快速比價`);
-        }
-      }
-      trackOutboundClick({ platform, keyword: kw });
-    });
+  // Tier 1: Catalog real products
+  const matchedProducts = state.catalog.filter((item) => {
+    if (state.activeOfferId !== null && Number(item.offer_id) !== state.activeOfferId) {
+      return false;
+    }
+    const hay = [
+      item.title,
+      item.brand,
+      item.store_name,
+      item.sku,
+      ...(Array.isArray(item.categories) ? item.categories : []),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return parts.every((p) => hay.includes(p));
   });
 
-  bindMagneticMotion(els.routeGrid);
-  bindMagneticMotion(els.matchedFeedGrid);
+  renderCrossStoreSkuGroups(matchedProducts);
+
+  if (matchedProducts.length > 0) {
+    els.searchCatalogGrid.hidden = false;
+    els.searchCatalogGrid.innerHTML = matchedProducts
+      .slice(0, 30)
+      .map((item) => renderProductCard(item, syncLabel))
+      .join('');
+    attachOutboundListeners(els.searchCatalogGrid);
+    bindMagneticMotion(els.searchCatalogGrid);
+  } else {
+    els.searchCatalogGrid.hidden = true;
+    els.searchCatalogGrid.innerHTML = '';
+  }
+
+  // Tier 2: Hot keyword zero-paste deep-links (data/deeplinks.json)
+  const matchedDeeplinks = state.deeplinks.filter((dl) => {
+    const kw = String(dl.keyword || '').toLowerCase();
+    return kw.includes(qLower) || qLower.includes(kw);
+  });
+
+  if (matchedDeeplinks.length > 0) {
+    els.deeplinkTier.hidden = false;
+    els.deeplinkGrid.innerHTML = matchedDeeplinks
+      .map((dl) => {
+        const url = safeHttpsUrl(dl.deeplink_url);
+        if (!url) return '';
+        return `
+          <article class="route-card">
+            <span class="route-card__tag">${escapeHtml(dl.store_name)}</span>
+            <h4 class="route-card__title">直達 ${escapeHtml(dl.store_name)} 搜尋「${escapeHtml(
+              dl.keyword
+            )}」</h4>
+            <p class="route-card__desc">官方深連結直接開啟搜尋結果頁，免手動複製貼上。</p>
+            <a
+              class="cta-pill roll-btn magnetic-cta"
+              href="${escapeHtml(url)}"
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              data-outbound-platform="${escapeHtml(dl.store_name)}"
+            >
+              <span class="roll-text">
+                <span class="roll-text__layer roll-text__layer--base">一鍵直達搜尋頁</span>
+                <span class="roll-text__layer roll-text__layer--clone" aria-hidden="true">一鍵直達搜尋頁</span>
+              </span>
+              ${renderPassArrow()}
+            </a>
+          </article>
+        `;
+      })
+      .join('');
+    attachOutboundListeners(els.deeplinkGrid);
+    bindMagneticMotion(els.deeplinkGrid);
+  } else {
+    els.deeplinkTier.hidden = true;
+    els.deeplinkGrid.innerHTML = '';
+  }
+
+  // Tier 3: Honest fallback when neither Tier 1 nor Tier 2 matched
+  if (matchedProducts.length === 0 && matchedDeeplinks.length === 0) {
+    const availableOffers = state.offers.filter((o) => safeHttpsUrl(o.tracking_url));
+    els.fallbackTier.hidden = false;
+    if (availableOffers.length > 0) {
+      els.fallbackGrid.innerHTML = availableOffers
+        .slice(0, 9)
+        .map((offer) => {
+          const isCoupang = offer.is_coupang || Number(offer.id) === 6434;
+          return `
+            <article class="route-card">
+              <span class="route-card__tag">${escapeHtml(offer.category || '合作通路')}</span>
+              <h4 class="route-card__title">前往 ${escapeHtml(offer.name)} 自行搜尋</h4>
+              <p class="route-card__desc">${
+                isCoupang
+                  ? COUPANG_FIXED_NOTE
+                  : '站內尚未快取此冷門關鍵字，可直接前往已核准官方通路搜尋。'
+              }</p>
+              <a
+                class="cta-pill cta-pill--dark"
+                href="${escapeHtml(offer.tracking_url)}"
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                data-outbound-platform="${escapeHtml(offer.name)}"
+                data-outbound-id="${escapeHtml(offer.id)}"
+              >
+                前往通路自行搜尋 →
+              </a>
+            </article>
+          `;
+        })
+        .join('');
+      attachOutboundListeners(els.fallbackGrid);
+    } else {
+      els.fallbackGrid.innerHTML = `
+        <div class="empty-state">
+          <h4 class="empty-state__title">站內尚未同步到此關鍵字</h4>
+          <p class="empty-state__desc">目前通路列表尚未同步完成，請於同步後再試。</p>
+        </div>
+      `;
+    }
+  } else {
+    els.fallbackTier.hidden = true;
+    els.fallbackGrid.innerHTML = '';
+  }
+
+  els.searchResultsMeta.textContent = `命中 ${matchedProducts.length} 筆商品・${matchedDeeplinks.length} 組免貼字直達`;
 
   if (recordAnalytics && rawQuery) {
     trackSearchQuery({
       query: rawQuery,
-      routeCategory: travelMode ? 'travel' : 'physical',
-      matchedCount: matchedFeed.length,
+      routeCategory: matchedProducts.length > 0 ? 'catalog' : matchedDeeplinks.length > 0 ? 'deeplink' : 'fallback',
+      matchedCount: matchedProducts.length + matchedDeeplinks.length,
     });
   }
 }
 
-function renderAutoFeedWall() {
-  if (!Array.isArray(state.feed) || state.feed.length === 0) {
-    els.autoFeedSection.hidden = true;
-    return;
-  }
-  els.autoFeedSection.hidden = false;
-  els.autoFeedMeta.textContent = `共 ${state.feed.length} 筆自動同步真實優惠`;
-  els.autoFeedGrid.innerHTML = state.feed.map(renderFeedCard).join('');
-  els.autoFeedGrid.querySelectorAll('[data-feed-click]').forEach((link) => {
-    link.addEventListener('click', () => {
-      trackOutboundClick({
-        platform: link.getAttribute('data-platform') || '',
-        keyword: link.getAttribute('data-title') || '',
-        itemId: link.getAttribute('data-feed-click') || '',
-      });
-    });
-  });
-  bindMagneticMotion(els.autoFeedGrid);
-}
+function renderView(options = {}) {
+  const syncLabel = formatSyncTime(state.syncStatus.last_run_at);
+  const hasQuery = String(state.query || '').trim().length > 0;
+  els.searchClear.hidden = !hasQuery;
 
-function renderTopicLinks() {
-  if (!els.seoTopicLinks || !Array.isArray(state.topics) || state.topics.length === 0) {
-    return;
+  if (hasQuery) {
+    els.searchResultsSection.hidden = false;
+    els.catalogSection.hidden = true;
+    renderThreeTierSearch(syncLabel, options);
+  } else {
+    els.searchResultsSection.hidden = true;
+    els.catalogSection.hidden = false;
+    renderCatalogWall(syncLabel);
   }
-  els.seoTopicLinks.innerHTML = state.topics
-    .map(
-      (t) =>
-        `<a class="topic-link-pill" href="${escapeHtml(
-          `${basePrefix}/topics/${encodeURIComponent(t.slug)}.html`
-        )}">${escapeHtml(t.keyword)}</a>`
-    )
-    .join('');
 }
 
 async function fetchJsonSafe(relPath, fallback) {
@@ -536,60 +552,50 @@ async function fetchJsonSafe(relPath, fallback) {
 async function bootstrap() {
   bindMagneticMotion(document);
 
-  const [routes, feed, meta, topics] = await Promise.all([
-    fetchJsonSafe(`${basePrefix}/config/affiliate-routes.json`, {}),
-    fetchJsonSafe(`${basePrefix}/data/feed.json`, []),
-    fetchJsonSafe(`${basePrefix}/data/meta.json`, {}),
-    fetchJsonSafe(`${basePrefix}/config/seo-topics.json`, []),
+  const [catalog, offers, deeplinks, syncStatus] = await Promise.all([
+    fetchJsonSafe('./data/catalog.json', []),
+    fetchJsonSafe('./data/offers.json', []),
+    fetchJsonSafe('./data/deeplinks.json', []),
+    fetchJsonSafe('./data/sync-status.json', {}),
   ]);
 
-  state.routes = routes && typeof routes === 'object' ? routes : {};
-  state.feed = Array.isArray(feed) ? feed : [];
-  state.meta = meta && typeof meta === 'object' ? meta : {};
-  state.topics = Array.isArray(topics) ? topics : [];
+  state.catalog = Array.isArray(catalog) ? catalog : [];
+  state.offers = Array.isArray(offers) ? offers : [];
+  state.deeplinks = Array.isArray(deeplinks) ? deeplinks : [];
+  state.syncStatus = syncStatus && typeof syncStatus === 'object' ? syncStatus : {};
 
-  if (state.meta.ga4_measurement_id) {
-    initAnalytics(state.meta.ga4_measurement_id);
+  if (state.syncStatus.ga4_measurement_id) {
+    initAnalytics(state.syncStatus.ga4_measurement_id);
   }
 
-  if (state.meta.synced_date_taipei && els.syncStatusText) {
-    els.syncStatusText.textContent = `自動同步日期：${state.meta.synced_date_taipei}`;
-  }
-  if (state.meta.synced_date_taipei && els.footerSyncTime) {
-    els.footerSyncTime.textContent = `最後同步：${state.meta.synced_date_taipei}`;
-  }
+  const timeStr = formatSyncTime(state.syncStatus.last_run_at);
+  els.syncStatusText.textContent = state.syncStatus.last_run_at
+    ? `資料同步時間：${timeStr}`
+    : '等待首次 API 同步';
+  els.footerSyncTime.textContent = state.syncStatus.last_run_at
+    ? `最後同步：${timeStr}`
+    : '';
 
-  if (state.query) {
-    els.searchInput.value = state.query;
-  }
-
-  renderQuickChips();
-  renderComparison();
-  renderAutoFeedWall();
-  renderTopicLinks();
+  renderStoreChips();
+  renderView();
 
   let timer = null;
   els.searchInput.addEventListener('input', () => {
     state.query = els.searchInput.value;
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      renderQuickChips();
-      renderComparison({ recordAnalytics: false });
-    }, 100);
+    timer = setTimeout(() => renderView({ recordAnalytics: false }), 120);
   });
 
   els.searchForm.addEventListener('submit', (e) => {
     e.preventDefault();
     state.query = els.searchInput.value;
-    renderQuickChips();
-    renderComparison({ recordAnalytics: true });
+    renderView({ recordAnalytics: true });
   });
 
   els.searchClear.addEventListener('click', () => {
     state.query = '';
     els.searchInput.value = '';
-    renderQuickChips();
-    renderComparison({ recordAnalytics: false });
+    renderView({ recordAnalytics: false });
     els.searchInput.focus();
   });
 }

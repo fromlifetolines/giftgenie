@@ -1,0 +1,29 @@
+[
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "除濕機", "target_url": "https://shopee.tw/search?keyword=%E9%99%A4%E6%BF%95%E6%A9%9F", "subid_1": "shopee", "subid_2": "dehumidifier" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "空氣清淨機", "target_url": "https://shopee.tw/search?keyword=%E7%A9%BA%E6%B0%A3%E6%B8%85%E6%B7%A8%E6%A9%9F", "subid_1": "shopee", "subid_2": "air_purifier" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "Switch 2", "target_url": "https://shopee.tw/search?keyword=Switch%202", "subid_1": "shopee", "subid_2": "switch_2" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "PS5 Slim", "target_url": "https://shopee.tw/search?keyword=PS5%20Slim", "subid_1": "shopee", "subid_2": "ps5_slim" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "Dyson 吸塵器", "target_url": "https://shopee.tw/search?keyword=Dyson%20%E5%90%B8%E5%A1%B5%E5%99%A8", "subid_1": "shopee", "subid_2": "dyson_vacuum" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "衛生紙", "target_url": "https://shopee.tw/search?keyword=%E8%A1%9B%E7%94%9F%E7%B4%99", "subid_1": "shopee", "subid_2": "tissue" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "洗衣球", "target_url": "https://shopee.tw/search?keyword=%E6%B4%97%E8%A1%A3%E7%90%83", "subid_1": "shopee", "subid_2": "laundry_pods" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "行動電源", "target_url": "https://shopee.tw/search?keyword=%E8%A1%8C%E5%8B%95%E9%9B%BB%E6%BA%90", "subid_1": "shopee", "subid_2": "power_bank" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "氣炸鍋", "target_url": "https://shopee.tw/search?keyword=%E6%B0%A3%E7%82%B8%E9%8D%8B", "subid_1": "shopee", "subid_2": "air_fryer" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "藍牙耳機", "target_url": "https://shopee.tw/search?keyword=%E8%97%8D%E7%89%99%E8%80%B3%E6%A9%9F", "subid_1": "shopee", "subid_2": "earbuds" },
+
+  { "offer_id": 1809, "store_name": "KKday 旅遊", "keyword": "日本環球影城", "target_url": "https://www.kkday.com/zh-tw/product/productlist?keyword=%E6%97%A5%E6%9C%AC%E7%92%B0%E7%90%83%E5%BD%B1%E5%9F%8E", "subid_1": "kkday", "subid_2": "usj_osaka" },
+  { "offer_id": 1809, "store_name": "KKday 旅遊", "keyword": "東京迪士尼", "target_url": "https://www.kkday.com/zh-tw/product/productlist?keyword=%E6%9D%B1%E4%BA%AC%E8%BF%AA%E5%A3%AB%E5%B0%BC", "subid_1": "kkday", "subid_2": "tokyo_disney" },
+  { "offer_id": 1809, "store_name": "KKday 旅遊", "keyword": "大阪周遊卡", "target_url": "https://www.kkday.com/zh-tw/product/productlist?keyword=%E5%A4%A7%E9%98%AA%E5%91%A8%E9%81%8A%E5%8D%A1", "subid_1": "kkday", "subid_2": "osaka_pass" },
+  { "offer_id": 1809, "store_name": "KKday 旅遊", "keyword": "日本 eSIM", "target_url": "https://www.kkday.com/zh-tw/product/productlist?keyword=%E6%97%A5%E6%9C%AC+eSIM", "subid_1": "kkday", "subid_2": "japan_esim" },
+  { "offer_id": 1809, "store_name": "KKday 旅遊", "keyword": "韓國 eSIM", "target_url": "https://www.kkday.com/zh-tw/product/productlist?keyword=%E9%9F%93%E5%9C%8B+eSIM", "subid_1": "kkday", "subid_2": "korea_esim" },
+  { "offer_id": 1809, "store_name": "KKday 旅遊", "keyword": "關西機場快線", "target_url": "https://www.kkday.com/zh-tw/product/productlist?keyword=HARUKA", "subid_1": "kkday", "subid_2": "haruka" },
+
+  { "offer_id": 2170, "store_name": "樂天市場", "keyword": "除濕機", "target_url": "https://www.rakuten.com.tw/search/%E9%99%A4%E6%BF%95%E6%A9%9F/", "subid_1": "rakuten", "subid_2": "dehumidifier" },
+  { "offer_id": 2170, "store_name": "樂天市場", "keyword": "衛生紙", "target_url": "https://www.rakuten.com.tw/search/%E8%A1%9B%E7%94%9F%E7%B4%99/", "subid_1": "rakuten", "subid_2": "tissue" },
+  { "offer_id": 2170, "store_name": "樂天市場", "keyword": "氣炸鍋", "target_url": "https://www.rakuten.com.tw/search/%E6%B0%A3%E7%82%B8%E9%8D%8B/", "subid_1": "rakuten", "subid_2": "air_fryer" },
+
+  { "offer_id": 3506, "store_name": "Pinkoi", "keyword": "質感禮物", "target_url": "https://www.pinkoi.com/search?q=%E7%A6%AE%E7%89%A9", "subid_1": "pinkoi", "subid_2": "gift" },
+  { "offer_id": 3506, "store_name": "Pinkoi", "keyword": "香氛蠟燭", "target_url": "https://www.pinkoi.com/search?q=%E9%A6%99%E6%B0%9B%E8%A0%9F%E7%87%AD", "subid_1": "pinkoi", "subid_2": "candle" },
+
+  { "offer_id": 5884, "store_name": "JOYTEL 網卡", "keyword": "日本 eSIM", "target_url": "https://www.joytel-tw.com/search?q=%E6%97%A5%E6%9C%AC+eSIM", "subid_1": "joytel", "subid_2": "japan_esim" },
+  { "offer_id": 5884, "store_name": "JOYTEL 網卡", "keyword": "韓國 eSIM", "target_url": "https://www.joytel-tw.com/search?q=%E9%9F%93%E5%9C%8B+eSIM", "subid_1": "joytel", "subid_2": "korea_esim" }
+]
