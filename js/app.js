@@ -280,6 +280,26 @@ function renderStoreChips() {
   });
 }
 
+function interleaveByOffer(items) {
+  const groups = new Map();
+  for (const item of items) {
+    const offerId = Number(item.offer_id);
+    if (!groups.has(offerId)) groups.set(offerId, []);
+    groups.get(offerId).push(item);
+  }
+
+  const mixed = [];
+  const queues = Array.from(groups.values());
+  let index = 0;
+  while (queues.some((queue) => index < queue.length)) {
+    for (const queue of queues) {
+      if (index < queue.length) mixed.push(queue[index]);
+    }
+    index += 1;
+  }
+  return mixed;
+}
+
 function renderCatalogWall(syncLabel) {
   const pool =
     state.activeOfferId === null
@@ -311,7 +331,7 @@ function renderCatalogWall(syncLabel) {
     return;
   }
 
-  const displayList = pool.slice(0, 60);
+  const displayList = (state.activeOfferId === null ? interleaveByOffer(pool) : pool).slice(0, 60);
   els.catalogGrid.innerHTML = displayList
     .map((item) => renderProductCard(item, syncLabel))
     .join('');

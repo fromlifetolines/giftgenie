@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: '同步模式（fast: 2 次請求快速上線；full: 5 品牌 + 21 通路 + 批次深連結）'
+        description: '完整同步（尊重 API 限流，需等待同步完成）'
         required: true
-        default: 'fast'
+        default: 'full'
         type: choice
         options:
           - fast
@@ -47,7 +47,7 @@ jobs:
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=fast" >> "$GITHUB_OUTPUT"
+            echo "mode=full" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Sync Affiliates.One catalog (rate-limited)
