@@ -1,0 +1,21 @@
+name: Probe Affiliates.One API (Manual Only)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run read-only Affiliates.One API probe
+        env:
+          AFFILIATES_ONE_API_KEY: ${{ secrets.AFFILIATES_ONE_API_KEY }}
+        run: node scripts/probe-affiliates-one.mjs
