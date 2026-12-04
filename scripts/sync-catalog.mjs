@@ -420,7 +420,7 @@ async function main() {
     const statusPayload = {
       last_run_at: new Date().toISOString(),
       mode,
-      status: mergedCatalog.length > 0 ? 'OK' : 'EMPTY_ALERT',
+      status: mergedCatalog.length > 0 ? 'ok' : 'empty_alert',
       total_products: mergedCatalog.length,
       counts_by_offer: countsByOffer,
       offers_count: nextOffers.length,
@@ -428,6 +428,11 @@ async function main() {
       ga4_measurement_id: /^G-[A-Z0-9]+$/i.test(ga4Id) ? ga4Id : '',
     };
     writeJson(statusPath, statusPayload);
+
+    const catalogBytes = fs.statSync(catalogPath).size;
+    console.log(
+      `[WRITE] data/catalog.json (${catalogBytes} bytes, ${mergedCatalog.length} 筆) & data/sync-status.json (status=${statusPayload.status})`
+    );
 
     if (mergedCatalog.length === 0) {
       console.error(

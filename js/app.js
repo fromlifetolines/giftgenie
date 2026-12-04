@@ -38,6 +38,7 @@ const state = {
   offers: [],
   deeplinks: [],
   syncStatus: {},
+  loadErrors: [],
   activeOfferId: null,
   query: '',
 };
@@ -288,11 +289,24 @@ function renderCatalogWall(syncLabel) {
   els.catalogMeta.textContent = `共 ${pool.length} 筆真實商品`;
 
   if (pool.length === 0) {
+    if (state.loadErrors.length > 0) {
+      els.catalogGrid.innerHTML = `
+        <div class="empty-state">
+          <h3 class="empty-state__title">商品資料載入失敗</h3>
+          <p class="empty-state__desc">
+            無法讀取資料檔案（${escapeHtml(state.loadErrors.join('；'))}）。請重新整理頁面或檢查部署檔案是否完整。
+          </p>
+        </div>
+      `;
+      return;
+    }
     els.catalogGrid.innerHTML = `
       <div class="empty-state">
         <h3 class="empty-state__title">等待每日真實商品同步</h3>
         <p class="empty-state__desc">
-          目前尚無此通路商品快取，請於 GitHub Actions 觸發同步或稍後再試。
+          目前尚無此通路商品快取（狀態：${escapeHtml(
+            state.syncStatus.status || 'UNKNOWN'
+          )}），請於 GitHub Actions 觸發同步或稍後再試。
         </p>
       </div>
     `;
@@ -539,12 +553,16 @@ function renderView(options = {}) {
   }
 }
 
-async function fetchJsonSafe(relPath, fallback) {
+async function fetchJsonStrict(relPath, fallback) {
   try {
     const res = await fetch(relPath, { cache: 'no-cache' });
-    if (!res.ok) return fallback;
+    if (!res.ok) {
+      state.loadErrors.push(`${relPath} HTTP ${res.status}`);
+      return fallback;
+    }
     return await res.json();
-  } catch {
+  } catch (err) {
+    state.loadErrors.push(`${relPath} 解析失敗 (${err?.message || '網路錯誤'})`);
     return fallback;
   }
 }
@@ -553,10 +571,10 @@ async function bootstrap() {
   bindMagneticMotion(document);
 
   const [catalog, offers, deeplinks, syncStatus] = await Promise.all([
-    fetchJsonSafe('./data/catalog.json', []),
-    fetchJsonSafe('./data/offers.json', []),
-    fetchJsonSafe('./data/deeplinks.json', []),
-    fetchJsonSafe('./data/sync-status.json', {}),
+    fetchJsonStrict('./data/catalog.json', []),
+    fetchJsonStrict('./data/offers.json', []),
+    fetchJsonStrict('./data/deeplinks.json', []),
+    fetchJsonStrict('./data/sync-status.json', {}),
   ]);
 
   state.catalog = Array.isArray(catalog) ? catalog : [];
@@ -569,9 +587,13 @@ async function bootstrap() {
   }
 
   const timeStr = formatSyncTime(state.syncStatus.last_run_at);
-  els.syncStatusText.textContent = state.syncStatus.last_run_at
-    ? `資料同步時間：${timeStr}`
-    : '等待首次 API 同步';
+  if (state.loadErrors.length > 0) {
+    els.syncStatusText.textContent = `資料載入異常 (${state.loadErrors.length} 項)`;
+  } else if (state.syncStatus.last_run_at) {
+    els.syncStatusText.textContent = `資料同步時間：${timeStr}（${state.catalog.length} 筆）`;
+  } else {
+    els.syncStatusText.textContent = '等待首次 API 同步';
+  }
   els.footerSyncTime.textContent = state.syncStatus.last_run_at
     ? `最後同步：${timeStr}`
     : '';

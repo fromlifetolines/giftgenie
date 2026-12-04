@@ -60,11 +60,29 @@ jobs:
       - name: Clean thin SEO & run compliance verification
         run: node scripts/verify-and-build.mjs
 
+      - name: Hard Gate — Verify synced catalog & sync-status before Pages upload
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const statusRaw = fs.readFileSync("data/sync-status.json", "utf8");
+            const status = JSON.parse(statusRaw);
+            const catalogStat = fs.statSync("data/catalog.json");
+            const catalog = JSON.parse(fs.readFileSync("data/catalog.json", "utf8"));
+            console.log("=== data/sync-status.json ===");
+            console.log(statusRaw);
+            console.log(`=== data/catalog.json: ${catalogStat.size} bytes, ${catalog.length} items ===`);
+            if (status.status !== "ok" || Number(status.total_products) === 0 || catalog.length === 0) {
+              console.error("[GATE FAIL] 拒絕部署空檔或異常狀態！");
+              process.exit(1);
+            }
+          '
+
       - name: Assemble static Pages artifact
         run: |
           mkdir -p _site
           cp index.html sitemap.xml robots.txt _site/
           cp -r css js data config _site/
+          ls -lh _site/data/catalog.json _site/data/sync-status.json
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
