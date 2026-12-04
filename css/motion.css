@@ -1,0 +1,140 @@
+/* ==========================================================================
+   CHABIAO (買前查表) — TakayuStudio Tactile Micro-Motion
+   Magnetic Hover (<= 4px) | Spring Press | Dual-Layer Roll-Over | Arrow Pass
+   ========================================================================== */
+
+/* Magnetic + Spring Press for Circular Search Submit & Primary CTA Pills */
+.magnetic-cta {
+  --mx: 0px;
+  --my: 0px;
+  transform: translate3d(var(--mx), var(--my), 0) scale(1);
+  transition: transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  will-change: transform;
+}
+
+.magnetic-cta:hover {
+  background-color: var(--color-shop-violet-hover);
+}
+
+.magnetic-cta:active {
+  transform: translate3d(var(--mx), var(--my), 0) scale(0.96);
+}
+
+/* Tactile Card Hover */
+.product-card {
+  transition: transform var(--dur-mid) var(--ease-smooth),
+    box-shadow var(--dur-mid) var(--ease-smooth);
+}
+
+.product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.product-card:active {
+  transform: scale(0.985);
+}
+
+/* Dual-Layer Roll-Over Text for Outbound Pill Buttons */
+.roll-btn {
+  overflow: hidden;
+}
+
+.roll-text {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.3em;
+  line-height: 1.3em;
+}
+
+.roll-text__layer {
+  display: block;
+  transition: transform var(--dur-mid) var(--ease-smooth);
+}
+
+.roll-text__layer--clone {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+}
+
+.roll-btn:hover .roll-text__layer--base,
+.roll-btn:focus-visible .roll-text__layer--base {
+  transform: translateY(-100%);
+}
+
+.roll-btn:hover .roll-text__layer--clone,
+.roll-btn:focus-visible .roll-text__layer--clone {
+  transform: translateY(-100%);
+}
+
+/* Arrow Pass-Through Right Glide */
+.pass-arrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+}
+
+.pass-arrow__svg {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  transition: transform var(--dur-mid) var(--ease-smooth),
+    opacity var(--dur-mid) ease;
+}
+
+.pass-arrow__svg--primary {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.pass-arrow__svg--incoming {
+  transform: translateX(-18px);
+  opacity: 0;
+}
+
+.roll-btn:hover .pass-arrow__svg--primary,
+.roll-btn:focus-visible .pass-arrow__svg--primary {
+  transform: translateX(18px);
+  opacity: 0;
+}
+
+.roll-btn:hover .pass-arrow__svg--incoming,
+.roll-btn:focus-visible .pass-arrow__svg--incoming {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+/* Mandatory Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .magnetic-cta,
+  .magnetic-cta:active,
+  .product-card:hover,
+  .product-card:active,
+  .roll-btn:hover .roll-text__layer--base,
+  .roll-btn:hover .roll-text__layer--clone,
+  .roll-btn:hover .pass-arrow__svg--primary,
+  .roll-btn:hover .pass-arrow__svg--incoming {
+    transform: none !important;
+  }
+
+  .pass-arrow__svg--incoming {
+    display: none;
+  }
+}

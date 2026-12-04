@@ -1,0 +1,80 @@
+/* ==========================================================================
+   CHABIAO (買前查表) — Design Tokens (Shop.app System)
+   Single-Accent Discipline + Borderless Dual-Shadow Cards + Tabular Numerals
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces & Ink */
+  --color-canvas-mist: #f2f4f5;
+  --color-pure-white: #ffffff;
+  --color-ink-black: #000000;
+  --color-muted-gray: #787574;
+  --color-faint-border: #ebebeb;
+
+  /* Single High-Saturation Brand Accent */
+  --color-shop-violet: #5433eb;
+  --color-shop-violet-hover: #4524db;
+
+  /* Restrained Semantic Tints (Low-noise alert / stale / subtle trays) */
+  --color-surface-subtle: #f7f8f9;
+  --color-loss-bg: #fff1f2;
+  --color-loss-ink: #b91c1c;
+  --color-warn-bg: #fef9ec;
+  --color-warn-ink: #854d0e;
+  --color-ok-bg: #f0fdf4;
+  --color-ok-ink: #166534;
+
+  /* Radii */
+  --radius-card: 28px;
+  --radius-image-inner: 20px;
+  --radius-rail-active: 20px;
+  --radius-control: 16px;
+  --radius-pill: 9999px;
+
+  /* Dual-Layer Soft Shadows (Borderless Cards) */
+  --shadow-card: rgba(0, 0, 0, 0.1) 0px 4px 6px -1px,
+    rgba(0, 0, 0, 0.1) 0px 2px 4px -2px;
+  --shadow-card-hover: rgba(0, 0, 0, 0.12) 0px 10px 18px -4px,
+    rgba(0, 0, 0, 0.08) 0px 4px 8px -2px;
+  --shadow-pill: rgba(0, 0, 0, 0.06) 0px 2px 8px 0px;
+  --shadow-violet-cta: rgba(69, 36, 219, 0.34) 0px 4px 24px 0px;
+  --shadow-drawer: rgba(0, 0, 0, 0.18) -12px 0px 40px 0px;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Noto Sans TC', system-ui, -apple-system,
+    BlinkMacSystemFont, sans-serif;
+
+  /* Type Scale & Tight Tracking (No 700+ heavy bold noise) */
+  --text-display: 28px;
+  --track-display: -0.04em;
+
+  --text-20: 20px;
+  --track-20: -0.05em;
+
+  --text-16: 16px;
+  --track-16: -0.031em;
+
+  --text-14: 14px;
+  --track-14: -0.014em;
+
+  --text-12: 12px;
+  --track-12: 0em;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Layout & Spacing */
+  --rail-width: 64px;
+  --container-max: 1200px;
+  --space-section: 64px;
+  --space-gap: 12px;
+  --card-photo-frame: 8px;
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-mid: 280ms;
+  --dur-drawer: 340ms;
+}
