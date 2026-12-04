@@ -223,16 +223,38 @@ async function fetchStoreProducts(apiRequest, apiKey, store) {
   );
   const { status, json } = await apiRequest(endpoint.toString(), { method: 'GET' });
   const rawList = extractArrayFromPayload(json);
-  const normalized = rawList
-    .map((r) => normalizeProduct(r, store.offer_id, store.store_name))
-    .filter(Boolean);
+  const rejected = { missing_id: 0, missing_title: 0, missing_https_tracking_url: 0 };
+  const normalized = [];
+  for (const raw of rawList) {
+    const id = String(raw?.uniq_key || raw?.client_id_value || raw?.id || '').trim();
+    const title = String(raw?.title || raw?.product_name || raw?.name || '').trim();
+    const trackingUrl = String(
+      raw?.tracking_url || raw?.affiliate_url || raw?.url || ''
+    ).trim();
+
+    if (!id) rejected.missing_id += 1;
+    if (!title) rejected.missing_title += 1;
+    if (!trackingUrl.startsWith('https://')) rejected.missing_https_tracking_url += 1;
+    if (!id || !title || !trackingUrl.startsWith('https://')) continue;
+
+    const product = normalizeProduct(raw, store.offer_id, store.store_name);
+    if (product) normalized.push(product);
+  }
 
   console.log(
-    `[SYNC] offer_id=${store.offer_id} (${store.store_name}) -> HTTP ${status}, 有效商品 ${normalized.length} 筆`
+    `[SYNC] offer_id=${store.offer_id} (${store.store_name}) -> HTTP ${status}, API 回傳 ${rawList.length} 筆，格式有效 ${normalized.length} 筆`
+  );
+  if (rawList[0] && typeof rawList[0] === 'object') {
+    console.log(`[DIAG] offer_id=${store.offer_id} 首筆欄位名稱：${Object.keys(rawList[0]).join(', ')}`);
+  } else if (rawList.length === 0) {
+    console.log(`[DIAG] offer_id=${store.offer_id} 回應根欄位：${Object.keys(json || {}).join(', ') || '(無)'}`);
+  }
+  console.log(
+    `[DIAG] offer_id=${store.offer_id} 未納入筆數：缺商品 ID ${rejected.missing_id}、缺名稱 ${rejected.missing_title}、缺 HTTPS 商品連結 ${rejected.missing_https_tracking_url}`
   );
   if (normalized.length === 0) {
     console.warn(
-      `[HINT] offer_id=${store.offer_id} 回傳 0 筆（可能因 API 預設 updated_at 篩選當日無異動或商品庫暫無資料）。`
+      `[HINT] offer_id=${store.offer_id} 沒有可顯示商品；請依上方 API 回傳筆數、欄位名稱與未納入原因判斷是 API 無資料或欄位格式不符。`
     );
   }
   return normalized;

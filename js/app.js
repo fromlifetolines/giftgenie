@@ -1,11 +1,11 @@
 /**
  * js/app.js (CHABIAO v3.2)
  * 真實商品搜尋 ＋ 零貼字深連結直達：
- *   - 首頁預設顯示 data/catalog.json 真實商品牆 + 通路篩選
+ *   - 首頁顯示合作通路商品與通路篩選
  *   - 三層智慧搜尋：
- *       1. 站內真實商品命中 + 同 SKU 跨通路比價
- *       2. 熱門關鍵字免貼字直達（data/deeplinks.json）
- *       3. 冷門詞誠實備援通路入口（data/offers.json）
+ *       1. 搜尋商品與同款跨通路比價
+ *       2. 熱門關鍵字直達搜尋頁（data/deeplinks.json）
+ *       3. 其他合作通路搜尋入口（data/offers.json）
  */
 
 import {
@@ -217,7 +217,7 @@ function renderProductCard(item, syncLabel) {
         </div>
         <h3 class="product-card__name">${escapeHtml(item.title)}</h3>
         <div class="product-card__price tabular-nums">${escapeHtml(priceText)}</div>
-        <p class="product-card__note tabular-nums">同步於 ${escapeHtml(syncLabel)}，實際價格以賣場為準</p>
+          <p class="product-card__note tabular-nums">更新於 ${escapeHtml(syncLabel)}，售價以賣場頁面為準</p>
         ${
           trackUrl
             ? `
@@ -286,7 +286,7 @@ function renderCatalogWall(syncLabel) {
       ? state.catalog
       : state.catalog.filter((item) => Number(item.offer_id) === state.activeOfferId);
 
-  els.catalogMeta.textContent = `共 ${pool.length} 筆真實商品`;
+  els.catalogMeta.textContent = `共 ${pool.length} 項商品`;
 
   if (pool.length === 0) {
     if (state.loadErrors.length > 0) {
@@ -294,7 +294,7 @@ function renderCatalogWall(syncLabel) {
         <div class="empty-state">
           <h3 class="empty-state__title">商品資料載入失敗</h3>
           <p class="empty-state__desc">
-            無法讀取資料檔案（${escapeHtml(state.loadErrors.join('；'))}）。請重新整理頁面或檢查部署檔案是否完整。
+            商品資料暫時無法載入，請稍後再試。
           </p>
         </div>
       `;
@@ -302,11 +302,9 @@ function renderCatalogWall(syncLabel) {
     }
     els.catalogGrid.innerHTML = `
       <div class="empty-state">
-        <h3 class="empty-state__title">等待每日真實商品同步</h3>
+        <h3 class="empty-state__title">目前沒有商品</h3>
         <p class="empty-state__desc">
-          目前尚無此通路商品快取（狀態：${escapeHtml(
-            state.syncStatus.status || 'UNKNOWN'
-          )}），請於 GitHub Actions 觸發同步或稍後再試。
+          這個通路目前沒有可顯示的商品，請稍後再試。
         </p>
       </div>
     `;
@@ -455,7 +453,7 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
             <h4 class="route-card__title">直達 ${escapeHtml(dl.store_name)} 搜尋「${escapeHtml(
               dl.keyword
             )}」</h4>
-            <p class="route-card__desc">官方深連結直接開啟搜尋結果頁，免手動複製貼上。</p>
+            <p class="route-card__desc">直接開啟 ${escapeHtml(dl.store_name)} 的搜尋結果。</p>
             <a
               class="cta-pill roll-btn magnetic-cta"
               href="${escapeHtml(url)}"
@@ -496,7 +494,7 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
               <p class="route-card__desc">${
                 isCoupang
                   ? COUPANG_FIXED_NOTE
-                  : '站內尚未快取此冷門關鍵字，可直接前往已核准官方通路搜尋。'
+                  : '站內目前找不到相符商品，您可以前往合作通路搜尋。'
               }</p>
               <a
                 class="cta-pill cta-pill--dark"
@@ -516,8 +514,8 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
     } else {
       els.fallbackGrid.innerHTML = `
         <div class="empty-state">
-          <h4 class="empty-state__title">站內尚未同步到此關鍵字</h4>
-          <p class="empty-state__desc">目前通路列表尚未同步完成，請於同步後再試。</p>
+          <h4 class="empty-state__title">目前找不到相符商品</h4>
+          <p class="empty-state__desc">合作通路資料暫時無法載入，請稍後再試。</p>
         </div>
       `;
     }
@@ -526,7 +524,7 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
     els.fallbackGrid.innerHTML = '';
   }
 
-  els.searchResultsMeta.textContent = `命中 ${matchedProducts.length} 筆商品・${matchedDeeplinks.length} 組免貼字直達`;
+  els.searchResultsMeta.textContent = `找到 ${matchedProducts.length} 項商品・${matchedDeeplinks.length} 個搜尋入口`;
 
   if (recordAnalytics && rawQuery) {
     trackSearchQuery({
@@ -558,11 +556,13 @@ async function fetchJsonStrict(relPath, fallback) {
     const res = await fetch(relPath, { cache: 'no-cache' });
     if (!res.ok) {
       state.loadErrors.push(`${relPath} HTTP ${res.status}`);
+      console.error(`[CHABIAO] ${relPath} 載入失敗：HTTP ${res.status}`);
       return fallback;
     }
     return await res.json();
   } catch (err) {
     state.loadErrors.push(`${relPath} 解析失敗 (${err?.message || '網路錯誤'})`);
+    console.error(`[CHABIAO] ${relPath} 載入或解析失敗`, err);
     return fallback;
   }
 }
@@ -588,11 +588,11 @@ async function bootstrap() {
 
   const timeStr = formatSyncTime(state.syncStatus.last_run_at);
   if (state.loadErrors.length > 0) {
-    els.syncStatusText.textContent = `資料載入異常 (${state.loadErrors.length} 項)`;
+    els.syncStatusText.textContent = '商品資料暫時無法載入';
   } else if (state.syncStatus.last_run_at) {
-    els.syncStatusText.textContent = `資料同步時間：${timeStr}（${state.catalog.length} 筆）`;
+    els.syncStatusText.textContent = `商品更新時間：${timeStr}`;
   } else {
-    els.syncStatusText.textContent = '等待首次 API 同步';
+    els.syncStatusText.textContent = '商品更新時間：尚無資料';
   }
   els.footerSyncTime.textContent = state.syncStatus.last_run_at
     ? `最後同步：${timeStr}`
