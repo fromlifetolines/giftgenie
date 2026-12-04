@@ -1,19 +1,15 @@
 {
   "name": "chabiao",
-  "version": "2.1.0",
-  "description": "CHABIAO (買前查表) — 台灣消費者買前避坑查表、刷卡分期防虧精算與真實比價導購站",
+  "version": "3.1.0",
+  "description": "CHABIAO — 全自動跨平台比價導購與 Programmatic SEO 引擎",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
-    "sync": "node scripts/sync-sheets.mjs",
-    "sync:affiliates": "node scripts/sync-affiliates.mjs",
-    "images": "node scripts/auto-fetch-images.mjs --no-process && node scripts/process-images.mjs",
-    "verify:assets": "node scripts/verify-assets.mjs",
-    "verify:compliance": "node scripts/compliance-guard.mjs",
-    "verify:expiry": "node scripts/expiry-and-url-audit.mjs",
-    "verify": "node scripts/verify-assets.mjs && node scripts/compliance-guard.mjs && node scripts/expiry-and-url-audit.mjs"
+    "sync": "node scripts/sync-auto-feed.mjs",
+    "build": "node scripts/build-seo-and-verify.mjs",
+    "verify": "node scripts/sync-auto-feed.mjs && node scripts/build-seo-and-verify.mjs"
   }
 }

@@ -6,9 +6,6 @@
 # Dependencies
 node_modules/
 
-# Raw source images uploaded by maintainer before WebP conversion
-raw-images/
-
 # OS & editor artifacts
 .DS_Store
 Thumbs.db

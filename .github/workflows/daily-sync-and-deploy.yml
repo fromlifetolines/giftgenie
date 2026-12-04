@@ -1,8 +1,8 @@
-name: Daily Sync, Verify, and Deploy CHABIAO to GitHub Pages
+name: Daily Auto-Feed, SEO Build & Deploy CHABIAO
 
 on:
   schedule:
-    # 每日台灣時間 06:00 (UTC 22:00) 自動同步並檢核
+    # 每日台灣時間 06:00 (UTC 22:00) 自動同步與重建 SEO 落地頁
     - cron: '0 22 * * *'
   push:
     branches:
@@ -30,22 +30,21 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Sync Google Sheets public tabs to data/*.json
+      - name: Sync auto feed (Affiliates.One API or safe empty fallback)
         env:
-          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
-          COUPANG_MEDIA_REGISTERED: ${{ vars.COUPANG_MEDIA_REGISTERED || 'true' }}
-          WISHLIST_WEBHOOK_URL: ${{ secrets.WISHLIST_WEBHOOK_URL }}
+          AFFILIATES_ONE_API_KEY: ${{ secrets.AFFILIATES_ONE_API_KEY }}
+          AFFILIATES_ONE_FEED_URL: ${{ vars.AFFILIATES_ONE_FEED_URL }}
           GA4_MEASUREMENT_ID: ${{ vars.GA4_MEASUREMENT_ID }}
-        run: npm run sync
+        run: node scripts/sync-auto-feed.mjs
 
-      - name: Run 3-Line Automated Verification Gates (Assets, Compliance, Expiry)
-        run: npm run verify
+      - name: Build Programmatic SEO pages & run compliance verification
+        run: node scripts/build-seo-and-verify.mjs
 
       - name: Assemble clean static Pages artifact
         run: |
           mkdir -p _site
-          cp index.html _site/
-          cp -r css js data images _site/
+          cp index.html sitemap.xml robots.txt _site/
+          cp -r css js data config topics _site/
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

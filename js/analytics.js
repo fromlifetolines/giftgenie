@@ -1,7 +1,6 @@
 /**
  * js/analytics.js
- * GA4 4 大消費者行為事件埋點：
- *   search_query | wishlist_submit | promo_copy | outbound_click
+ * GA4 事件埋點：search_query | outbound_click
  */
 
 let gaInitialized = false;
@@ -33,33 +32,18 @@ function sendEvent(eventName, params = {}) {
   }
 }
 
-export function trackSearchQuery({ query, matchType, resultCount }) {
+export function trackSearchQuery({ query, routeCategory, matchedCount }) {
   sendEvent('search_query', {
     search_term: String(query || '').slice(0, 100),
-    match_type: matchType,
-    result_count: Number(resultCount || 0),
+    route_category: routeCategory,
+    matched_count: Number(matchedCount || 0),
   });
 }
 
-export function trackWishlistSubmit({ model, budget, mode }) {
-  sendEvent('wishlist_submit', {
-    requested_model: String(model || '').slice(0, 100),
-    budget_twd: String(budget || '').slice(0, 40),
-    submit_mode: mode,
-  });
-}
-
-export function trackPromoCopy({ promoId, platformOrOrg }) {
-  sendEvent('promo_copy', {
-    promo_id: String(promoId || ''),
-    platform_or_org: String(platformOrOrg || ''),
-  });
-}
-
-export function trackOutboundClick({ productId, offerId, platform }) {
+export function trackOutboundClick({ platform, keyword, itemId = '' }) {
   sendEvent('outbound_click', {
-    product_id: String(productId || ''),
-    offer_id: String(offerId || ''),
     platform: String(platform || ''),
+    keyword: String(keyword || '').slice(0, 100),
+    item_id: String(itemId || ''),
   });
 }

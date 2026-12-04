@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CHABIAO 買前查表 — 買前避坑缺點、刷卡分期防虧精算與真實比價</title>
+  <title>CHABIAO — 跨平台一秒比價直達與每日真實優惠</title>
   <meta
     name="description"
-    content="面向台灣消費者的買前查表工具：先看 3 個真實缺點、試算刷卡一次付清與分期回饋差額，再核對官方補助與驗證通路。"
+    content="一秒搜尋任何 3C、家電、日用補貨、日本旅遊票券與海外 eSIM，即時分流蝦皮、酷澎、KKday、Klook 與合作電商直達比價。"
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,232 +18,119 @@
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/motion.css" />
 </head>
-<body>
-  <!-- Desktop Left Icon Rail (64px Fixed Pure White) -->
-  <aside class="icon-rail" aria-label="主導覽列">
-    <a class="icon-rail__brand" href="#catalog-section" aria-label="CHABIAO 回到查表首頁">
-      C<span class="icon-rail__brand-dot">.</span>
-    </a>
-    <nav class="icon-rail__nav">
-      <button
-        type="button"
-        class="icon-rail__btn is-active"
-        data-nav-target="catalog-section"
-        title="買前查表"
-        aria-label="買前查表"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
+<body data-base-prefix=".">
+  <main class="container">
+    <!-- 1. Hero 一秒比價大搜尋框 -->
+    <header class="hero">
+      <div class="hero__top">
+        <h1 class="brand-wordmark">
+          CHABIAO<span class="brand-wordmark__dot">.</span>
+          <span class="brand-wordmark__sub">跨平台一秒比價直達</span>
+        </h1>
+        <div class="sync-pill tabular-nums" id="sync-status-pill" aria-live="polite">
+          <span class="sync-pill__dot" aria-hidden="true"></span>
+          <span id="sync-status-text">即時比價引擎就緒</span>
+        </div>
+      </div>
+
+      <form class="search-bar" id="search-form" role="search" novalidate>
+        <svg
+          class="search-bar__icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
         </svg>
-      </button>
-      <button
-        type="button"
-        class="icon-rail__btn"
-        data-nav-target="calculator-section"
-        title="刷卡分期防虧試算"
-        aria-label="刷卡分期防虧試算"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="14" rx="3" />
-          <path d="M3 10h18" />
-          <path d="M7 15h4" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="icon-rail__btn"
-        data-nav-target="promos-section"
-        title="補助與當期優惠"
-        aria-label="補助與當期優惠"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 1 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 1 0 0-4V9z" />
-          <path d="M9 12h6" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="icon-rail__btn"
-        data-nav-target="wishlist-section"
-        title="24H 免費查底價許願"
-        aria-label="24H 免費查底價許願"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      </button>
-    </nav>
-  </aside>
-
-  <div class="app-shell">
-    <main class="container">
-      <!-- Hero & Floating Pill Search -->
-      <header class="hero" id="catalog-section">
-        <div class="hero__top">
-          <h1 class="brand-wordmark">
-            CHABIAO<span class="brand-wordmark__dot">.</span>
-            <span class="brand-wordmark__sub">買前查表・先看真實缺點與刷卡防虧</span>
-          </h1>
-          <div class="sync-pill tabular-nums" id="sync-status-pill" aria-live="polite">
-            <span class="sync-pill__dot" aria-hidden="true"></span>
-            <span id="sync-status-text">資料載入中</span>
-          </div>
-        </div>
-
-        <form class="search-bar" id="search-form" role="search" novalidate>
+        <label for="search-input" class="sr-only">輸入任何商品或旅遊關鍵字立即比價</label>
+        <input
+          type="search"
+          id="search-input"
+          class="search-bar__input"
+          placeholder="輸入任何商品、型號或旅遊票券（例如 Switch 2、日本 eSIM、除濕機）"
+          autocomplete="off"
+        />
+        <button
+          type="button"
+          id="search-clear"
+          class="search-bar__clear"
+          aria-label="清除搜尋字詞"
+          hidden
+        >
+          ✕
+        </button>
+        <button
+          type="submit"
+          class="search-bar__submit magnetic-cta"
+          aria-label="立即比價"
+        >
           <svg
-            class="search-bar__icon"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.8"
+            stroke-width="2"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
+            <path d="M5 12h14" />
+            <path d="M13 6l6 6-6 6" />
           </svg>
-          <label for="search-input" class="sr-only">搜尋商品名稱、品牌或型號</label>
-          <input
-            type="search"
-            id="search-input"
-            class="search-bar__input"
-            placeholder="輸入型號或關鍵字（例如 Switch 2、PS5、除濕機）"
-            autocomplete="off"
-          />
-          <button
-            type="button"
-            id="search-clear"
-            class="search-bar__clear"
-            aria-label="清除搜尋字詞"
-            hidden
-          >
-            ✕
-          </button>
-          <button
-            type="submit"
-            class="search-bar__submit magnetic-cta"
-            aria-label="開始搜尋"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14" />
-              <path d="M13 6l6 6-6 6" />
-            </svg>
-          </button>
-        </form>
+        </button>
+      </form>
 
-        <!-- Category Filter Chips -->
-        <div class="chip-row" id="category-chips" role="tablist" aria-label="商品分類篩選"></div>
-      </header>
+      <!-- 6 個熱門一鍵快搜膠囊 -->
+      <div class="chip-row" id="quick-chips" role="list" aria-label="熱門一鍵快搜"></div>
+    </header>
 
-      <!-- Product Catalog & Two-Tier Search Results -->
-      <section class="section section--first" aria-labelledby="catalog-heading">
-        <div class="section__head">
-          <h2 class="section__title" id="catalog-heading">買前避坑檔案</h2>
-          <span class="section__meta tabular-nums" id="catalog-count"></span>
+    <!-- 2. 即時跨平台比價結果區（零死胡同） -->
+    <section class="section section--first" id="compare-section" aria-labelledby="compare-heading">
+      <div class="section__head">
+        <h2 class="section__title" id="compare-heading">即時跨平台比價結果</h2>
+        <span class="section__meta" id="compare-meta"></span>
+      </div>
+
+      <div class="fuzzy-banner" id="fuzzy-banner" hidden role="status">
+        <span id="fuzzy-banner-text"></span>
+      </div>
+
+      <!-- A. 自動同步真實商品區（有符合 feed.json 才顯示） -->
+      <div class="product-grid" id="matched-feed-grid" hidden></div>
+
+      <!-- B. 多平台一鍵直達比價卡片組（旅遊類 vs 實體／日用類自動分流） -->
+      <div class="route-grid" id="route-grid"></div>
+
+      <div class="copy-toast" id="copy-toast" hidden role="status"></div>
+    </section>
+
+    <!-- 3. 每日自動更新真實優惠與熱銷牆（data/feed.json 為空時優雅隱藏） -->
+    <section class="section" id="auto-feed-section" hidden aria-labelledby="feed-heading">
+      <div class="section__head">
+        <h2 class="section__title" id="feed-heading">每日自動更新真實優惠</h2>
+        <span class="section__meta tabular-nums" id="feed-meta"></span>
+      </div>
+      <div class="product-grid" id="auto-feed-grid"></div>
+    </section>
+
+    <!-- 透明合規揭露頁尾 -->
+    <footer class="site-footer" aria-label="廣告合作與利益揭露">
+      <div class="site-footer__inner">
+        <div class="topic-links" id="seo-topic-links" aria-label="熱門比價專區"></div>
+        <p class="site-footer__disclosure">
+          廣告合作與利益揭露：本站含蝦皮分潤、酷澎分潤及 Affiliates.one 聯盟行銷連結，透過連結購買不會讓您多付任何費用，本站可能獲得分潤以維持免費比價工具運作。商品實際價格、庫存與配送條件以各賣場及旅遊平台官方即時頁面為準。
+        </p>
+        <div class="site-footer__meta tabular-nums">
+          <span>CHABIAO 跨平台比價導購引擎</span>
+          <span id="footer-sync-time"></span>
         </div>
-
-        <div class="fuzzy-banner" id="fuzzy-banner" hidden role="status">
-          <span id="fuzzy-banner-text"></span>
-          <button type="button" class="fuzzy-banner__reset" id="fuzzy-reset-btn">
-            顯示全部商品
-          </button>
-        </div>
-
-        <div class="product-grid" id="product-grid"></div>
-
-        <!-- Zero Dead-End: 24H Wishlist Card when Search Has No Match -->
-        <div class="wishlist-card" id="search-wishlist-mount" hidden></div>
-      </section>
-
-      <!-- Standalone Credit Card Loss-Aversion Calculator -->
-      <section class="section" id="calculator-section" aria-labelledby="calculator-heading">
-        <div class="section__head">
-          <h2 class="section__title" id="calculator-heading">刷卡一次付清 vs 分期防虧試算器</h2>
-          <span class="section__meta">輸入實際賣場價，避開刷分期回饋歸零地雷</span>
-        </div>
-        <div class="calc-card" id="standalone-calculator"></div>
-      </section>
-
-      <!-- Government Subsidies & Valid Promos -->
-      <section class="section" id="promos-section" aria-labelledby="promos-heading">
-        <div class="section__head">
-          <h2 class="section__title" id="promos-heading">政府補助與當期核對優惠</h2>
-          <span class="section__meta">僅列出效期內之查核資料</span>
-        </div>
-        <div class="promo-grid" id="promo-grid"></div>
-      </section>
-
-      <!-- Always-Reachable 24H Wishlist Entry -->
-      <section class="section" id="wishlist-section" aria-labelledby="wishlist-heading">
-        <div class="section__head">
-          <h2 class="section__title" id="wishlist-heading">找不到想買的型號？</h2>
-          <span class="section__meta">24 小時免費查底價、整理真實缺點與分期避雷</span>
-        </div>
-        <div class="wishlist-card" id="footer-wishlist-mount"></div>
-      </section>
-
-      <!-- Site-Wide Compliance Transparent Disclosure Footer -->
-      <footer class="site-footer" aria-label="廣告合作與利益揭露">
-        <div class="site-footer__inner">
-          <p class="site-footer__disclosure">
-            廣告合作與利益揭露：本站含蝦皮分潤、酷澎分潤及 Affiliates.one 聯盟行銷連結，透過連結購買不會讓您多付任何費用，本站可能獲得分潤以維持免費查表工具運作。商品實際價格、庫存與刷卡分期規則以各賣場及銀行官方公告為準。
-          </p>
-          <div class="site-footer__meta tabular-nums">
-            <span>CHABIAO 買前查表</span>
-            <span id="footer-sync-time"></span>
-          </div>
-        </div>
-      </footer>
-    </main>
-  </div>
-
-  <!-- Mobile Bottom Pure In-Site Navigation Pill (No Affiliate Links) -->
-  <nav class="mobile-nav" aria-label="行動端站內導覽">
-    <button type="button" class="mobile-nav__item is-active" data-nav-target="catalog-section">
-      查表
-    </button>
-    <button type="button" class="mobile-nav__item" data-nav-target="calculator-section">
-      試算
-    </button>
-    <button type="button" class="mobile-nav__item" data-nav-target="promos-section">
-      補助優惠
-    </button>
-  </nav>
-
-  <!-- Product Detail Drawer -->
-  <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
-  <aside
-    class="detail-drawer"
-    id="detail-drawer"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="drawer-product-title"
-    aria-hidden="true"
-  >
-    <div class="detail-drawer__header">
-      <span class="detail-drawer__crumb" id="drawer-crumb">單品避坑檔</span>
-      <button
-        type="button"
-        class="detail-drawer__close"
-        id="drawer-close"
-        aria-label="關閉詳情抽屜"
-      >
-        ✕
-      </button>
-    </div>
-    <div class="detail-drawer__scroll" id="drawer-content"></div>
-  </aside>
+      </div>
+    </footer>
+  </main>
 
   <script type="module" src="./js/app.js"></script>
 </body>
