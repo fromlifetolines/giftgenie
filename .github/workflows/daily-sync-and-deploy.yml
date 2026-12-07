@@ -10,13 +10,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'fast 更新商品快取；full 完整同步，依 API 限流需要等待'
+        description: 'fast 更新商品快取；links 更新指定關鍵字搜尋連結；full 完整商品同步'
         required: true
         default: 'full'
         type: choice
         options:
           - fast
+          - links
           - full
+      keyword:
+        description: 'mode=links 使用的搜尋詞，例如 行李箱'
+        required: false
+        default: '行李箱'
+        type: string
 
 permissions:
   contents: read
@@ -51,16 +57,23 @@ jobs:
           fi
 
       - name: Restore last published catalog cache
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'fast')
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'fast' || inputs.mode == 'links'))
         run: node scripts/restore-published-data.mjs
 
       - name: Sync Affiliates.One catalog (rate-limited)
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && !(github.event_name == 'workflow_dispatch' && inputs.mode == 'links')
         env:
           SYNC_MODE: ${{ steps.sync_mode.outputs.mode }}
           AFFILIATES_ONE_API_KEY: ${{ secrets.AFFILIATES_ONE_API_KEY }}
           GA4_MEASUREMENT_ID: ${{ vars.GA4_MEASUREMENT_ID }}
         run: node scripts/sync-catalog.mjs
+
+      - name: Generate selected keyword tracking links
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'links'
+        env:
+          AFFILIATES_ONE_API_KEY: ${{ secrets.AFFILIATES_ONE_API_KEY }}
+          LINK_KEYWORD: ${{ inputs.keyword }}
+        run: node scripts/sync-selected-deeplinks.mjs
 
       - name: Clean thin SEO & run compliance verification
         run: node scripts/verify-and-build.mjs

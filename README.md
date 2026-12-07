@@ -6,6 +6,8 @@
 
 GitHub Actions 每日台灣時間約 06:00 執行完整同步。程式推送只從目前公開網站沿用已部署商品快取並重新部署，不呼叫 Affiliates.One API；手動 `fast` 模式先沿用快取，再更新蝦皮與 KKday 商品資料。
 
+要快速加入一個關鍵字的追蹤搜尋入口，可在 Actions 手動選擇 `links` 並輸入已登錄於 `config/hot-search-targets.json` 的關鍵字。此模式最多呼叫 2 次 API，不重跑商品目錄同步。
+
 ## 同步與驗證指令
 
 - 快速同步（`3205` 蝦皮 + `1809` KKday，嚴守 2 次請求）：
