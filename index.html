@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CHABIAO｜商品搜尋與跨通路比價</title>
+  <title>CHABIAO｜商品搜尋與合作通路直達</title>
   <meta
     name="description"
-    content="搜尋合作通路商品並比較同款價格，快速前往蝦皮商城、KKday、樂天市場、Pinkoi 與 JOYTEL 查看商品資訊。"
+    content="搜尋合作通路商品與熱門品類，查看商品圖片、參考價格及經追蹤的賣場入口。實際價格與庫存以賣場頁面為準。"
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,7 +25,7 @@
       <div class="hero__top">
         <h1 class="brand-wordmark">
           CHABIAO<span class="brand-wordmark__dot">.</span>
-          <span class="brand-wordmark__sub">商品搜尋・跨通路比價</span>
+          <span class="brand-wordmark__sub">商品搜尋・合作通路直達</span>
         </h1>
         <div class="sync-pill tabular-nums" id="sync-status-pill" aria-live="polite">
           <span class="sync-pill__dot" aria-hidden="true"></span>
@@ -52,7 +52,7 @@
           type="search"
           id="search-input"
           class="search-bar__input"
-          placeholder="搜尋商品名稱、品牌或關鍵字（例如 除濕機、Switch 2、日本 eSIM）"
+          placeholder="搜尋商品或旅行需求，例如：除濕機、Switch 2、日本 eSIM"
           autocomplete="off"
         />
         <button
@@ -88,6 +88,17 @@
       <div class="chip-row" id="store-chips" role="tablist" aria-label="通路分類篩選"></div>
     </header>
 
+    <section class="quick-search" id="quick-search-section" aria-labelledby="quick-search-heading">
+      <div class="quick-search__head">
+        <div>
+          <p class="quick-search__eyebrow">CHABIAO / SEARCH</p>
+          <h2 class="quick-search__title" id="quick-search-heading">現在想找什麼？</h2>
+        </div>
+        <p class="quick-search__note">選擇一個熱門搜尋，直接查看已建立的合作通路搜尋結果。</p>
+      </div>
+      <div class="quick-search__groups" id="quick-search-groups"></div>
+    </section>
+
     <!-- 三層智慧搜尋結果區（搜尋時展開） -->
     <section class="section section--first" id="search-results-section" hidden aria-labelledby="search-results-heading">
       <div class="section__head">
@@ -116,15 +127,6 @@
       </div>
     </section>
 
-    <!-- 首頁商品清單 -->
-    <section class="section section--first" id="catalog-section" aria-labelledby="catalog-heading">
-      <div class="section__head">
-        <h2 class="section__title" id="catalog-heading">商品清單</h2>
-        <span class="section__meta tabular-nums" id="catalog-meta"></span>
-      </div>
-      <div class="product-grid" id="catalog-grid"></div>
-    </section>
-
     <!-- 透明合規揭露頁尾 -->
     <footer class="site-footer" aria-label="廣告合作與利益揭露">
       <div class="site-footer__inner">
@@ -132,7 +134,7 @@
           廣告合作與利益揭露：本站含蝦皮、酷澎及 Affiliates.one 合作電商與旅遊平台聯盟行銷連結，透過連結購買不會讓您多付任何費用，本站可能獲得分潤以維持免費比價服務運作。商品實際價格、促銷與庫存以各賣場即時頁面為準。
         </p>
         <div class="site-footer__meta tabular-nums">
-          <span>CHABIAO 商品搜尋與跨通路比價</span>
+          <span>CHABIAO 商品搜尋與合作通路直達</span>
           <span id="footer-sync-time"></span>
         </div>
       </div>

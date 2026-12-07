@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: '完整同步（尊重 API 限流，需等待同步完成）'
+        description: 'fast 更新商品快取；full 完整同步，依 API 限流需要等待'
         required: true
         default: 'full'
         type: choice
@@ -47,10 +47,15 @@ jobs:
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=full" >> "$GITHUB_OUTPUT"
+            echo "mode=cache" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Restore last published catalog cache
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'fast')
+        run: node scripts/restore-published-data.mjs
+
       - name: Sync Affiliates.One catalog (rate-limited)
+        if: github.event_name != 'push'
         env:
           SYNC_MODE: ${{ steps.sync_mode.outputs.mode }}
           AFFILIATES_ONE_API_KEY: ${{ secrets.AFFILIATES_ONE_API_KEY }}

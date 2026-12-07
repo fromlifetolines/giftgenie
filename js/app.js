@@ -50,6 +50,8 @@ const els = {
   searchInput: document.getElementById('search-input'),
   searchClear: document.getElementById('search-clear'),
   storeChips: document.getElementById('store-chips'),
+  quickSearchSection: document.getElementById('quick-search-section'),
+  quickSearchGroups: document.getElementById('quick-search-groups'),
   searchResultsSection: document.getElementById('search-results-section'),
   searchResultsMeta: document.getElementById('search-results-meta'),
   fuzzyBanner: document.getElementById('fuzzy-banner'),
@@ -60,9 +62,6 @@ const els = {
   deeplinkGrid: document.getElementById('deeplink-grid'),
   fallbackTier: document.getElementById('fallback-tier'),
   fallbackGrid: document.getElementById('fallback-grid'),
-  catalogSection: document.getElementById('catalog-section'),
-  catalogMeta: document.getElementById('catalog-meta'),
-  catalogGrid: document.getElementById('catalog-grid'),
 };
 
 function escapeHtml(str) {
@@ -280,63 +279,50 @@ function renderStoreChips() {
   });
 }
 
-function interleaveByOffer(items) {
-  const groups = new Map();
-  for (const item of items) {
-    const offerId = Number(item.offer_id);
-    if (!groups.has(offerId)) groups.set(offerId, []);
-    groups.get(offerId).push(item);
-  }
+function renderQuickSearches() {
+  const groups = [
+    { label: '購物', offerIds: [3205, 2170], limit: 8 },
+    { label: '旅遊與網卡', offerIds: [1809, 5884], limit: 8 },
+    { label: '禮物與設計', offerIds: [3506], limit: 4 },
+  ];
 
-  const mixed = [];
-  const queues = Array.from(groups.values());
-  let index = 0;
-  while (queues.some((queue) => index < queue.length)) {
-    for (const queue of queues) {
-      if (index < queue.length) mixed.push(queue[index]);
-    }
-    index += 1;
-  }
-  return mixed;
-}
+  els.quickSearchGroups.innerHTML = groups
+    .map((group) => {
+      const keywords = Array.from(
+        new Set(
+          state.deeplinks
+            .filter((link) => group.offerIds.includes(Number(link.offer_id)))
+            .map((link) => String(link.keyword || '').trim())
+            .filter(Boolean)
+        )
+      ).slice(0, group.limit);
 
-function renderCatalogWall(syncLabel) {
-  const pool =
-    state.activeOfferId === null
-      ? state.catalog
-      : state.catalog.filter((item) => Number(item.offer_id) === state.activeOfferId);
-
-  els.catalogMeta.textContent = `共 ${pool.length} 項商品`;
-
-  if (pool.length === 0) {
-    if (state.loadErrors.length > 0) {
-      els.catalogGrid.innerHTML = `
-        <div class="empty-state">
-          <h3 class="empty-state__title">商品資料載入失敗</h3>
-          <p class="empty-state__desc">
-            商品資料暫時無法載入，請稍後再試。
-          </p>
+      if (keywords.length === 0) return '';
+      return `
+        <div class="quick-search__group">
+          <h3 class="quick-search__label">${escapeHtml(group.label)}</h3>
+          <div class="quick-search__chips">
+            ${keywords
+              .map(
+                (keyword) =>
+                  `<button type="button" class="quick-search__chip" data-quick-query="${escapeHtml(keyword)}">${escapeHtml(keyword)}</button>`
+              )
+              .join('')}
+          </div>
         </div>
       `;
-      return;
-    }
-    els.catalogGrid.innerHTML = `
-      <div class="empty-state">
-        <h3 class="empty-state__title">目前沒有商品</h3>
-        <p class="empty-state__desc">
-          這個通路目前沒有可顯示的商品，請稍後再試。
-        </p>
-      </div>
-    `;
-    return;
-  }
-
-  const displayList = (state.activeOfferId === null ? interleaveByOffer(pool) : pool).slice(0, 60);
-  els.catalogGrid.innerHTML = displayList
-    .map((item) => renderProductCard(item, syncLabel))
+    })
     .join('');
-  attachOutboundListeners(els.catalogGrid);
-  bindMagneticMotion(els.catalogGrid);
+
+  els.quickSearchGroups.querySelectorAll('[data-quick-query]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const keyword = button.getAttribute('data-quick-query') || '';
+      state.query = keyword;
+      els.searchInput.value = keyword;
+      renderView({ recordAnalytics: true });
+      els.searchResultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
 }
 
 function renderCrossStoreSkuGroups(matchedProducts) {
@@ -510,11 +496,11 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
           return `
             <article class="route-card">
               <span class="route-card__tag">${escapeHtml(offer.category || '合作通路')}</span>
-              <h4 class="route-card__title">前往 ${escapeHtml(offer.name)} 自行搜尋</h4>
+              <h4 class="route-card__title">前往 ${escapeHtml(offer.name)} 通路首頁</h4>
               <p class="route-card__desc">${
                 isCoupang
                   ? COUPANG_FIXED_NOTE
-                  : '站內目前找不到相符商品，您可以前往合作通路搜尋。'
+                  : '目前沒有這個字詞的商品資料或已驗證搜尋頁；此連結會開啟通路首頁。'
               }</p>
               <a
                 class="cta-pill cta-pill--dark"
@@ -524,7 +510,7 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
                 data-outbound-platform="${escapeHtml(offer.name)}"
                 data-outbound-id="${escapeHtml(offer.id)}"
               >
-                前往通路自行搜尋 →
+                前往通路首頁 →
               </a>
             </article>
           `;
@@ -561,13 +547,12 @@ function renderView(options = {}) {
   els.searchClear.hidden = !hasQuery;
 
   if (hasQuery) {
+    els.quickSearchSection.hidden = true;
     els.searchResultsSection.hidden = false;
-    els.catalogSection.hidden = true;
     renderThreeTierSearch(syncLabel, options);
   } else {
+    els.quickSearchSection.hidden = false;
     els.searchResultsSection.hidden = true;
-    els.catalogSection.hidden = false;
-    renderCatalogWall(syncLabel);
   }
 }
 
@@ -619,6 +604,7 @@ async function bootstrap() {
     : '';
 
   renderStoreChips();
+  renderQuickSearches();
   renderView();
 
   let timer = null;
