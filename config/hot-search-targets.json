@@ -20,6 +20,8 @@
 
   { "offer_id": 2170, "store_name": "樂天市場", "keyword": "除濕機", "target_url": "https://www.rakuten.com.tw/search/%E9%99%A4%E6%BF%95%E6%A9%9F/", "subid_1": "rakuten", "subid_2": "dehumidifier" },
   { "offer_id": 2170, "store_name": "樂天市場", "keyword": "行李箱", "target_url": "https://www.rakuten.com.tw/search/%E8%A1%8C%E6%9D%8E%E7%AE%B1/", "subid_1": "rakuten", "subid_2": "luggage" },
+  { "offer_id": 3205, "store_name": "蝦皮商城", "keyword": "iPad mini", "target_url": "https://shopee.tw/search?keyword=iPad%20mini", "subid_1": "shopee", "subid_2": "ipad_mini" },
+  { "offer_id": 2170, "store_name": "樂天市場", "keyword": "iPad mini", "target_url": "https://www.rakuten.com.tw/search/iPad%20mini/", "subid_1": "rakuten", "subid_2": "ipad_mini" },
   { "offer_id": 2170, "store_name": "樂天市場", "keyword": "衛生紙", "target_url": "https://www.rakuten.com.tw/search/%E8%A1%9B%E7%94%9F%E7%B4%99/", "subid_1": "rakuten", "subid_2": "tissue" },
   { "offer_id": 2170, "store_name": "樂天市場", "keyword": "氣炸鍋", "target_url": "https://www.rakuten.com.tw/search/%E6%B0%A3%E7%82%B8%E9%8D%8B/", "subid_1": "rakuten", "subid_2": "air_fryer" },
 

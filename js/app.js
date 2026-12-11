@@ -5,7 +5,7 @@
  *   - 三層智慧搜尋：
  *       1. 搜尋商品與同款跨通路比價
  *       2. 熱門關鍵字直達搜尋頁（data/deeplinks.json）
- *       3. 其他合作通路搜尋入口（data/offers.json）
+ *       3. 清楚提示尚無資料，不以不相關通路首頁充數
  */
 
 import {
@@ -14,7 +14,7 @@ import {
   trackOutboundClick,
   trackSavingsGame,
 } from './analytics.js';
-import { renderSavingsGame } from './savings-game.js?v=2f4e440';
+import { renderSavingsGame } from './savings-game.js?v=ipad-mini-search-1';
 
 const STORE_FILTERS = [
   { label: '全部', offerId: null },
@@ -487,47 +487,15 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
     els.deeplinkGrid.innerHTML = '';
   }
 
-  // Tier 3: Honest fallback when neither Tier 1 nor Tier 2 matched
+  // Empty state: never substitute unrelated partner homepages for a product search.
   if (matchedProducts.length === 0 && matchedDeeplinks.length === 0) {
-    const availableOffers = state.offers.filter((o) => safeHttpsUrl(o.tracking_url));
     els.fallbackTier.hidden = false;
-    if (availableOffers.length > 0) {
-      els.fallbackGrid.innerHTML = availableOffers
-        .slice(0, 9)
-        .map((offer) => {
-          const isCoupang = offer.is_coupang || Number(offer.id) === 6434;
-          return `
-            <article class="route-card">
-              <span class="route-card__tag">${escapeHtml(offer.category || '合作通路')}</span>
-              <h4 class="route-card__title">前往 ${escapeHtml(offer.name)} 通路首頁</h4>
-              <p class="route-card__desc">${
-                isCoupang
-                  ? COUPANG_FIXED_NOTE
-                  : '目前沒有這個字詞的商品資料或已驗證搜尋頁；此連結會開啟通路首頁。'
-              }</p>
-              <a
-                class="cta-pill cta-pill--dark"
-                href="${escapeHtml(offer.tracking_url)}"
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                data-outbound-platform="${escapeHtml(offer.name)}"
-                data-outbound-id="${escapeHtml(offer.id)}"
-              >
-                前往通路首頁 →
-              </a>
-            </article>
-          `;
-        })
-        .join('');
-      attachOutboundListeners(els.fallbackGrid);
-    } else {
-      els.fallbackGrid.innerHTML = `
-        <div class="empty-state">
-          <h4 class="empty-state__title">目前找不到相符商品</h4>
-          <p class="empty-state__desc">合作通路資料暫時無法載入，請稍後再試。</p>
-        </div>
-      `;
-    }
+    els.fallbackGrid.innerHTML = `
+      <div class="empty-state">
+        <h4 class="empty-state__title">目前沒有「${escapeHtml(effectiveQuery)}」的站內商品或已驗證賣場搜尋連結</h4>
+        <p class="empty-state__desc">我們不會用不相關的通路首頁代替搜尋結果。請試試商品品牌、完整型號或較短的關鍵字。</p>
+      </div>
+    `;
   } else {
     els.fallbackTier.hidden = true;
     els.fallbackGrid.innerHTML = '';
@@ -537,7 +505,7 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
     ? `找到 ${matchedProducts.length} 項站內商品・${matchedDeeplinks.length} 個賣場搜尋入口`
     : matchedDeeplinks.length > 0
       ? `站內目前沒有「${effectiveQuery}」商品・可直接搜尋 ${matchedDeeplinks.length} 個合作通路`
-      : `目前沒有「${effectiveQuery}」商品資料或已驗證的搜尋入口`;
+      : `目前沒有「${effectiveQuery}」的商品資料或已驗證賣場搜尋入口`;
 
   if (recordAnalytics && rawQuery) {
     trackSearchQuery({
