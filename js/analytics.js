@@ -47,3 +47,11 @@ export function trackOutboundClick({ platform, keyword, itemId = '' }) {
     item_id: String(itemId || ''),
   });
 }
+
+export function trackSavingsGame({ action, mode, correct }) {
+  sendEvent('savings_game', {
+    action: String(action || ''),
+    challenge_mode: String(mode || ''),
+    correct: typeof correct === 'boolean' ? correct : undefined,
+  });
+}

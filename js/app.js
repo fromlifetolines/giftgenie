@@ -12,7 +12,9 @@ import {
   initAnalytics,
   trackSearchQuery,
   trackOutboundClick,
+  trackSavingsGame,
 } from './analytics.js';
+import { renderSavingsGame } from './savings-game.js';
 
 const STORE_FILTERS = [
   { label: '全部', offerId: null },
@@ -50,6 +52,7 @@ const els = {
   searchInput: document.getElementById('search-input'),
   searchClear: document.getElementById('search-clear'),
   storeChips: document.getElementById('store-chips'),
+  savingsGameSection: document.getElementById('savings-game'),
   quickSearchSection: document.getElementById('quick-search-section'),
   quickSearchGroups: document.getElementById('quick-search-groups'),
   searchResultsSection: document.getElementById('search-results-section'),
@@ -548,10 +551,12 @@ function renderView(options = {}) {
 
   if (hasQuery) {
     els.quickSearchSection.hidden = true;
+    els.savingsGameSection.hidden = true;
     els.searchResultsSection.hidden = false;
     renderThreeTierSearch(syncLabel, options);
   } else {
     els.quickSearchSection.hidden = false;
+    els.savingsGameSection.hidden = false;
     els.searchResultsSection.hidden = true;
   }
 }
@@ -604,6 +609,21 @@ async function bootstrap() {
     : '';
 
   renderStoreChips();
+  renderSavingsGame({
+    mount: document.getElementById('savings-game-content'),
+    catalog: state.catalog,
+    syncTime: timeStr,
+    syncTimestamp: state.syncStatus.last_run_at,
+    syncStatus: state.syncStatus.status,
+    onEvent: trackSavingsGame,
+    onOutbound: trackOutboundClick,
+    onSearch: () => {
+      state.query = '';
+      els.searchInput.value = '';
+      renderView();
+      els.searchInput.focus();
+    },
+  });
   renderQuickSearches();
   renderView();
 

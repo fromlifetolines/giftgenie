@@ -76,6 +76,10 @@ function writeJson(filePath, data) {
   fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 }
 
+function isPromotion(value) {
+  return value === true || value === 1 || ['1', 'true', 'yes'].includes(String(value || '').trim().toLowerCase());
+}
+
 function extractImageUrl(raw) {
   const candidates = [
     raw.image_url,
@@ -134,7 +138,9 @@ function normalizeProduct(raw, offerId, storeName) {
       .map((c) => String(c).trim()),
     sku: String(raw.universal_id_value || '').trim(),
     price_twd: extractPriceTwd(raw, offerId),
-    is_promotion: Boolean(raw.is_promotion),
+    is_promotion: isPromotion(raw.is_promotion),
+    promo_start_at: String(raw.promo_start_at || '').trim(),
+    promo_end_at: String(raw.promo_end_at || '').trim(),
     inventory_status: String(raw.inventory_status || '').trim(),
     tracking_url: trackingUrl,
     image_url: extractImageUrl(raw),
@@ -216,7 +222,6 @@ async function fetchStoreProducts(apiRequest, apiKey, store) {
   endpoint.searchParams.set('offer_id', String(store.offer_id));
   endpoint.searchParams.set('per_page', '500');
   endpoint.searchParams.set('currency', 'TWD');
-  endpoint.searchParams.set('product_locale', 'zh-TW');
 
   console.log(
     `[SYNC] 拉取商品列表：offer_id=${store.offer_id} (${store.store_name})...`
