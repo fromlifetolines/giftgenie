@@ -37,6 +37,13 @@ function isActivePromotion(item, now) {
   return (!Number.isFinite(start) || start <= now) && (!Number.isFinite(end) || end >= now);
 }
 
+function normalizedTitle(title) {
+  return String(title || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]+/gu, '');
+}
+
 function buildSameProductChallenges(catalog) {
   const bySku = new Map();
   for (const item of catalog) {
@@ -80,7 +87,11 @@ function buildPromotionChallenges(catalog, now) {
     const category = String(item.categories?.[0] || '').trim();
     if (!category) continue;
     if (!byCategory.has(category)) byCategory.set(category, new Map());
-    byCategory.get(category).set(String(item.id), item);
+    const listingKey = `${item.offer_id}:${normalizedTitle(item.title)}`;
+    const existing = byCategory.get(category).get(listingKey);
+    if (!existing || Number(item.price_twd) < Number(existing.price_twd)) {
+      byCategory.get(category).set(listingKey, item);
+    }
   }
 
   return Array.from(byCategory.entries())
@@ -88,7 +99,8 @@ function buildPromotionChallenges(catalog, now) {
       const items = Array.from(itemMap.values()).sort(
         (a, b) => Number(a.price_twd) - Number(b.price_twd)
       );
-      if (items.length < 3) return null;
+      const distinctStores = new Set(items.map((item) => String(item.offer_id || item.store_name)));
+      if (items.length < 3 || distinctStores.size < 2) return null;
       return { id: `promo:${category}`, mode: 'promotion_listings', category, items };
     })
     .filter(Boolean)
