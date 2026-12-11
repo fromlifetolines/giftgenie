@@ -41,7 +41,7 @@ function normalizedTitle(title) {
   return String(title || '')
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[\s\p{P}\p{S}]+/gu, '');
+    .replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 function buildSameProductChallenges(catalog) {

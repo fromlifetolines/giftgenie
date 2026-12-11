@@ -14,7 +14,7 @@ import {
   trackOutboundClick,
   trackSavingsGame,
 } from './analytics.js';
-import { renderSavingsGame } from './savings-game.js';
+import { renderSavingsGame } from './savings-game.js?v=2f4e440';
 
 const STORE_FILTERS = [
   { label: '全部', offerId: null },
@@ -533,7 +533,11 @@ function renderThreeTierSearch(syncLabel, { recordAnalytics = false } = {}) {
     els.fallbackGrid.innerHTML = '';
   }
 
-  els.searchResultsMeta.textContent = `找到 ${matchedProducts.length} 項商品・${matchedDeeplinks.length} 個搜尋入口`;
+  els.searchResultsMeta.textContent = matchedProducts.length > 0
+    ? `找到 ${matchedProducts.length} 項站內商品・${matchedDeeplinks.length} 個賣場搜尋入口`
+    : matchedDeeplinks.length > 0
+      ? `站內目前沒有「${effectiveQuery}」商品・可直接搜尋 ${matchedDeeplinks.length} 個合作通路`
+      : `目前沒有「${effectiveQuery}」商品資料或已驗證的搜尋入口`;
 
   if (recordAnalytics && rawQuery) {
     trackSearchQuery({
